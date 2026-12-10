@@ -164,39 +164,6 @@ namespace Liang.MHSY.Controller
             }
         }
 
-        string _AuthEmail = string.Empty;
-
-        /// <summary>
-        /// 服务端登录账号。留空则沿用收件邮箱，即该设备归属的账号。
-        /// 服务端开启鉴权后必须配置，否则无法连接。
-        /// </summary>
-        public string AuthEmail
-        {
-            get { return string.IsNullOrWhiteSpace(_AuthEmail) ? _ReceivingEmail : _AuthEmail; }
-            set
-            {
-                _AuthEmail = value;
-                this.liangConfigIni.Save(IniType.SysParam, EmSysParam.AuthEmail.ToString(), value.ToString());
-                OnPropertyChanged(nameof(AuthEmail));
-            }
-        }
-
-        string _AuthPassword = string.Empty;
-
-        /// <summary>
-        /// 服务端登录密码。留空则不带令牌，仅在服务端未开启鉴权时可用。
-        /// </summary>
-        public string AuthPassword
-        {
-            get { return _AuthPassword; }
-            set
-            {
-                _AuthPassword = value;
-                this.liangConfigIni.Save(IniType.SysParam, EmSysParam.AuthPassword.ToString(), value.ToString());
-                OnPropertyChanged(nameof(AuthPassword));
-            }
-        }
-
 
         public bool IsDay = false;
 
@@ -1135,10 +1102,6 @@ namespace Liang.MHSY.Controller
             ToEmail = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.ReceivingEmail.ToString()).value;
 
             fromEmailKey = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.SendEmailKey.ToString()).value;
-
-            // 服务端鉴权凭据：账号留空时沿用收件邮箱
-            AuthEmail = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.AuthEmail.ToString()).value;
-            AuthPassword = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.AuthPassword.ToString()).value;
 
             DeepSeekApiKey = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.DeepSeekApiKey.ToString()).value;
 

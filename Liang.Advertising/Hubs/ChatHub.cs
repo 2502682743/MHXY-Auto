@@ -1,21 +1,17 @@
 using Liang.Advertising.Data;
 using Liang.Model;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
 using System.Linq;
-using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace Liang.Advertising.Hubs
 {
     /// <summary>
-    /// 聊天中心，处理实时通信。
-    /// 需要有效访问令牌才能建立连接（令牌由 /api/Login 签发）。
+    /// 聊天中心，处理实时通信
     /// </summary>
-    [Authorize]
     public class ChatHub : Hub
     {
         /// <summary>
@@ -134,16 +130,6 @@ namespace Liang.Advertising.Hubs
         /// <returns></returns>
         public async Task JoinGroup(string user, string groupName, string ClientName)
         {
-            // 群组名即账号邮箱，令牌里的邮箱才是该连接真正归属的账号。
-            // 不校验的话，任何能登录的账号都能加入别人的群组，直接读写他名下的设备状态。
-            string? 令牌邮箱 = Context.User?.FindFirst(ClaimTypes.Email)?.Value;
-            if (!string.IsNullOrWhiteSpace(令牌邮箱)
-                && !string.Equals(groupName, 令牌邮箱, StringComparison.OrdinalIgnoreCase))
-            {
-                Console.WriteLine($"拒绝入组：{user} 请求加入 {groupName}，令牌归属 {令牌邮箱}");
-                throw new HubException("禁止加入其它账号的群组");
-            }
-
             _connectedUsers[Context.ConnectionId] = user;
             await Groups.AddToGroupAsync(Context.ConnectionId, groupName);
             await Clients.Group(groupName).SendAsync("ReceiveMessage", "系统", $"{user} 加入了群组 {groupName}");

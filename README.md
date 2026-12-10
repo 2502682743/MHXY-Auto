@@ -6,6 +6,12 @@
 
 A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the screen, message-level input injection performs clicks and drags, a global mouse hook mirrors one operation across every window, and SignalR keeps tasks, progress and character stats in sync — without stealing your mouse.
 
+## 获取五开版本与使用咨询
+
+关注抖音博主获取五开版本梦幻时空，以及咨询咨询使用疑问。抖音搜索 **幻月Moon**（抖音号：`dy1hsgsd25x9p`），或扫码下图：
+
+![抖音二维码 - 幻月Moon](douyin-qr.jpg)
+
 ---
 
 ## 特性
@@ -18,7 +24,6 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
 - **系统设置** — 图形化设置面板，识别、任务、通知、AI、账号全覆盖，配置自动持久化
 - **活跃守护** — 全角色活跃值达标自动收工（关机可选）
 - **断线自愈** — SignalR 无限重连 + 群组自动重入，服务端重启不掉线
-- **访问鉴权** — 登录签发令牌、密码加盐哈希、接口与实时通道双重保护、越权请求拦截
 - **移动端主控** — uni-app 手机端：设备看板、实时截图、远程暂停 / 关机 / 排列、任务队列编辑下发
 
 ## 鼠标同步器
@@ -72,38 +77,6 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
 
 前端为 uni-app + Vue 3 + Vite，所有接口统一封装在 `utils/api.js`；页面 `onShow` 自动拉取，配合手动刷新按钮。
 
-## 访问鉴权
-
-服务端要求携带访问令牌，未登录请求一律 `401`。
-
-令牌为自带签名格式 `v1.<包体>.<签名>`：包体是 `{uid, eml, exp, iat}` 的 Base64Url 编码，签名用 HMAC-SHA256 配合 `Auth:SigningKey`。选自签格式而非 JWT 库，是为了不引入额外 NuGet 依赖即可离线部署。
-
-| 环节 | 实现 |
-|---|---|
-| 登录签发 | `POST /api/Login` 校验通过后返回 `token` 与 `expiresAt`（默认 72 小时，`Auth:TokenHours` 可调） |
-| 密码存储 | PBKDF2-SHA256，10 万次迭代，每账号独立随机盐；早期摘要直存的记录在首次登录成功后自动升级 |
-| 接口保护 | 除 `Login`、`CreateUser`、`advertisements` 外的 `/api/*` 全部要求令牌，由统一中间件拦截，新增接口自动纳入 |
-| 越权防护 | 地址栏的 `userId` 必须与令牌内的用户编号一致，不一致直接 `403` |
-| 实时通道 | `ChatHub` 标注 `[Authorize]`；WebSocket / SSE 无法携带请求头，令牌改走 `access_token` 查询参数 |
-| 入组校验 | `JoinGroup` 的群组名必须是令牌所属账号的邮箱，禁止加入他人群组 |
-| 密码外泄 | `/api/GetUsers` 返回脱敏投影，不再下发密码字段 |
-
-**三端如何携带令牌**
-
-- **执行端（sysGW）** — `SysParam.ini` 配置 `AuthEmail`、`AuthPassword`（账号留空时沿用收件邮箱），启动后自动登录；`AdvertisingServiceHelper` 用消息处理器统一注入请求头，SignalR 通过 `AccessTokenProvider` 提供令牌，临近过期自动续签，收到 `401` 自动重登一次
-- **移动端（uni-app）** — 登录后令牌与过期时间存本地，请求拦截器统一附加；收到 `401` 清除令牌并回登录页。明文密码不再落盘，自动登录改用令牌有效期判断
-- **桌面主控端（WPF）** — 读取同目录 `MasterControl.auth.json`：`{ "email": "账号邮箱", "password": "登录密码" }`
-
-**部署顺序（重要）**
-
-鉴权是破坏性变更，三端必须同版本：
-
-1. 先升级服务端，并在 `appsettings.json` 配置 `Auth:SigningKey`（至少 32 字符。更换密钥会使所有已签发令牌失效）
-2. 紧接着升级执行端与主控端 —— 旧版客户端不带令牌，服务端升级后会直接掉线
-3. 执行端每台机器都要在 `SysParam.ini` 写入 `AuthEmail` / `AuthPassword`
-
-> 传输层仍是 HTTP。若部署在公网，请在前面加 TLS 反向代理，否则令牌在网络中以明文传输。
-
 ## 架构
 
 ```
@@ -141,8 +114,6 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
    `Liang.Model/Liang.MHSY/PaddleOCRLib/inference/` 下（同名目录）
 3. **YOLO 模型** — 使用自己的游戏截图训练，导出 `best.onnx` 放到
    `Liang.Model/Liang.MHSY/ONNX/best.onnx`（模型与训练数据不随仓库分发）
-4. **鉴权密钥** — 在 `Liang.Advertising/appsettings.json` 的 `Auth:SigningKey` 填入至少 32 字符的随机串，
-   并在执行端 `SysParam.ini` 写入 `AuthEmail` / `AuthPassword`（详见「访问鉴权」）
 
 ### 运行
 

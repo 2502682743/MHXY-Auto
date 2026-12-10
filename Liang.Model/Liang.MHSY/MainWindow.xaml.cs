@@ -635,7 +635,7 @@ namespace Liang.MHSY
             {
                 if (!string.IsNullOrWhiteSpace(QQMail.Instance.ToEmail))
                 {
-                    _signalRHelper = new AdvertisingServiceHelper(model.AuthEmail, model.AuthPassword);
+                    _signalRHelper = new AdvertisingServiceHelper();
 
                     _signalRHelper.PrivateMessageReceived += OnPrivateMessageReceived;
                     _signalRHelper.TaskQueueUpdateReceived += OnTaskQueueUpdateReceived;
