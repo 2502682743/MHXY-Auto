@@ -2,6 +2,8 @@
 
 **梦幻西游手游电脑版自动化，适用于梦幻时空多开自动化集群 · 一控 5，拥有手机端，可实时查看任务进度与状态并操控**
 
+![运行中的多开界面](screenshots/running.png)
+
 一台主控端驱动多台 Windows 客户端。YOLO + PaddleOCR 读取游戏画面与文字，消息级输入注入完成点击、拖拽与键入，全局鼠标钩子把一次操作同步到所有窗口，SignalR 实时下发任务、回流刷怪进度与角色状态。全程不抢占鼠标键盘。
 
 A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the screen, message-level input injection performs clicks and drags, a global mouse hook mirrors one operation across every window, and SignalR keeps tasks, progress and character stats in sync — without stealing your mouse.
@@ -46,16 +48,34 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
 
 ## 系统设置
 
-执行端内置设置面板（「设置」按钮展开），配置写入 `SysParam` 并持久化：
+执行端内置设置面板（「设置」按钮展开），配置写入 `SysParam` 并持久化。
+
+![执行端设置面板](screenshots/settings.png)
+
+常用开关的作用：
+
+| 开关 | 作用 |
+|---|---|
+| GPU 识别 | 识图走 GPU（DirectML）推理；关闭则用 CPU |
+| 高级押镖 | 运镖任务走高级镖；需副本进度达标才接，否则接普通镖 |
+| 轻享服 | 按轻享服区的规则跑任务（登录、活动判定分支不同） |
+| 三副本2完全 | 三副本2 任务跑到"完全"档，而非普通完成 |
+| 自动修理 | 任务过程中按条件自动修理装备 |
+| 满活跃自动关机 | 全部角色活跃值达标后自动关机；需同时开启"完成检测复核活跃值" |
+| SVN 自启 | 程序启动时自动拉起 SVN 更新客户端 |
+| 一个账号登录 | 只登录账号列表里的第一个账号 |
+| 鼠标同步间隔 | 同步器把一次操作转发到其余窗口时的间隔秒数（图中为 7 秒） |
+| 随机等待 5–10 分钟 | 任务之间随机等待 5–10 分钟，降低规律性 |
+| 完成检测复核活跃值 | 判定任务完成时重新读一次活跃值；也是满活跃关机的前置条件 |
+| 后台点击（不占用鼠标，灰度） | 用 PostMessage 注入点击，不抢真实鼠标；处于灰度阶段，失败自动回退真实点击 |
+
+其余设置分类：
 
 | 分类 | 配置项 |
 |---|---|
-| 识别与点击 | GPU 识别、后台点击（PostMessage 灰度）、完成检测复核活跃值 |
-| 任务开关 | 帮派分红、高级押镖、轻享服、三副本2 完全、自动修理 |
-| 无人值守 | 满活跃自动关机、随机等待 5–10 分钟 |
-| 运行与同步 | 一个账号登录、SVN 自启、双开路径、区服 |
+| 运行与同步 | 双开路径、区服、鼠标同步间隔 |
 | 通知 | 发件邮箱、邮箱授权码、收件邮箱 |
-| AI | DeepSeek API Key、DeepSeek Base URL |
+| AI | DeepSeek API Key、DeepSeek Base URL、模型服务 |
 | 账号管理 | 账号密码列表，增删后「关闭并保存」生效 |
 
 ## 移动端主控（uni-app）
@@ -109,23 +129,35 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
 
 ### 前置准备
 
-1. **MySQL** 实例，启动前改 `Liang.Advertising/appsettings.json` 里的 `DefaultConnection`
+1. **MySQL** 实例：改 `Liang.Advertising/appsettings.json` 的 `DefaultConnection`（开源副本默认是 `127.0.0.1 / root / CHANGE_ME`，须换成自己的账号密码）。**库和数据表由服务端启动时自动创建，不需要手动执行建库 SQL。**
 2. **PaddleOCR 模型** — 从 [PaddleOCR 官方](https://github.com/PaddlePaddle/PaddleOCR) 下载 `ch_PP-OCRv4_det_infer`、`ch_PP-OCRv4_rec_infer`、`ch_ppocr_mobile_v2.0_cls_infer`，放到
    `Liang.Model/Liang.MHSY/PaddleOCRLib/inference/` 下（同名目录）
 3. **YOLO 模型** — 使用自己的游戏截图训练，导出 `best.onnx` 放到
    `Liang.Model/Liang.MHSY/ONNX/best.onnx`（模型与训练数据不随仓库分发）
 
+### 端口与地址（三处必须一致）
+
+服务端、执行端、手机端默认都走 `5556`。地址写死在下面三个位置，改端口或换机器部署时要一起改：
+
+| 端 | 修改位置 | 默认值 |
+|---|---|---|
+| 服务端监听 | `Liang.Advertising/Program.cs` 的 `UseUrls` | `http://0.0.0.0:5556` |
+| 执行端 | `Liang.Common.Win/Services/AdvertisingServiceHelper.cs` 的 `_apiBaseUrl` / `_hubUrl` | `http://127.0.0.1:5556` |
+| 手机端 | `Liang.Model/Liang.HMConApp/utils/api.js` 的 `BASE_URL` | `http://127.0.0.1:5556` |
+
+三端不在同一台机器时，把两处 `127.0.0.1` 换成服务端的实际 IP。`Liang.Advertising/Properties/launchSettings.json` 里的 `5159` 只是模板值，用 `dotnet run --no-launch-profile` 启动可绕开它、直接监听 5556。
+
 ### 运行
 
 ```bash
-# 服务端
+# 服务端（首次启动自动建库建表，稍慢）
 cd Liang.Advertising
-dotnet run
+dotnet run --no-launch-profile
 
 # 执行端
 cd Liang.Model/Liang.MHSY
 dotnet build sysGW.csproj
-# 运行输出目录下的 sysGW.exe，配置服务端地址与模型路径
+# 运行输出目录下的 sysGW.exe，配置模型路径
 
 # 主控端
 cd Liang.Model/Liang.HMConApp
@@ -133,6 +165,12 @@ npm install && npm run dev
 ```
 
 主控端云打包需在 `manifest.json` 里把 `appid` 换成自己的 DCloud 应用 ID。
+
+### 首次使用顺序
+
+1. 服务端跑起来、确认 MySQL 连接串正确，日志出现建库成功提示。
+2. 手机端打开主控页 → 登录页点「立即注册」建号（对应服务端 `/api/CreateUser`）。
+3. 执行端启动并配置模型路径；设备上线后即可在主控页看到，之后就能下任务、看截图和状态。
 
 ## 技术栈
 
