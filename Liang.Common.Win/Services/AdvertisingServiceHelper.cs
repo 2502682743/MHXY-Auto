@@ -24,6 +24,14 @@ public class AdvertisingServiceHelper : IDisposable
     private HubConnection? _hubConnection;
     private HttpClient? _httpClient;
 
+    // 鉴权：服务端开启令牌校验后，所有 HTTP 与 SignalR 请求都必须带访问令牌。
+    // 未配置凭据时保持旧行为（不带令牌），兼容尚未开启鉴权的服务端。
+    private string? _authEmail;
+    private string? _authPassword;
+    private string? _accessToken;
+    private long _accessTokenExpireUnix;
+    private readonly SemaphoreSlim _tokenLock = new(1, 1);
+
     // 断线兜底重连：WithAutomaticReconnect 只重试 4 次（0/2/5/30 秒，约 37 秒窗口），
     // 次数耗尽后进入 Closed 就彻底不再连接，主控端会永久显示离线。这里无限重试兜底。
     private readonly object _reconnectLock = new();
@@ -44,20 +52,47 @@ public class AdvertisingServiceHelper : IDisposable
     /// <summary>
     /// 构造函数
     /// </summary>
-    /// <param name="apiBaseUrl">API基础URL，默认为http://localhost:5556</param>
-    /// <param name="hubUrl">SignalR Hub URL，默认为http://localhost:5556/chatHub</param>
-    public AdvertisingServiceHelper()
+    /// <param name="authEmail">服务端登录账号（为空则不带令牌，兼容未开启鉴权的服务端）</param>
+    /// <param name="authPassword">服务端登录密码</param>
+    public AdvertisingServiceHelper(string? authEmail = null, string? authPassword = null)
     {
+        _authEmail = authEmail;
+        _authPassword = authPassword;
         InitializeHttpClient();
         InitializeSignalR();
     }
+
+    /// <summary>
+    /// 设置服务端登录凭据（构造之后再提供凭据时使用）
+    /// </summary>
+    public void SetCredentials(string? email, string? password)
+    {
+        _authEmail = email;
+        _authPassword = password;
+
+        // 凭据变更后旧令牌作废，下一次请求会重新登录
+        _accessToken = null;
+        _accessTokenExpireUnix = 0;
+    }
+
+    /// <summary>
+    /// 当前登录账号的编号（登录成功后才有值）
+    /// </summary>
+    public int? UserId { get; private set; }
+
+    /// <summary>
+    /// 当前登录账号的邮箱（登录成功后才有值）
+    /// </summary>
+    public string? AuthEmail => _authEmail;
 
     /// <summary>
     /// 初始化HttpClient
     /// </summary>
     private void InitializeHttpClient()
     {
-        _httpClient = new HttpClient();
+        // 通过消息处理器统一注入令牌，各处业务调用无需感知鉴权
+        var handler = new TokenInjectHandler(this) { InnerHandler = new HttpClientHandler() };
+        _httpClient = new HttpClient(handler);
         _httpClient.BaseAddress = new Uri(_apiBaseUrl);
         _httpClient.DefaultRequestHeaders.Accept.Clear();
         _httpClient.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/json"));
@@ -66,12 +101,154 @@ public class AdvertisingServiceHelper : IDisposable
     }
 
     /// <summary>
+    /// 确保持有有效访问令牌。未配置凭据时返回 null（不带令牌）。
+    /// 令牌临近过期（提前 5 分钟）或缺失时自动重新登录。
+    /// </summary>
+    internal async Task<string?> EnsureTokenAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_authEmail) || string.IsNullOrWhiteSpace(_authPassword))
+            return null;
+
+        if (!string.IsNullOrEmpty(_accessToken) &&
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds() < _accessTokenExpireUnix - 300)
+        {
+            return _accessToken;
+        }
+
+        await _tokenLock.WaitAsync();
+        try
+        {
+            // 双检：并发请求时只让一个去登录
+            if (!string.IsNullOrEmpty(_accessToken) &&
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds() < _accessTokenExpireUnix - 300)
+            {
+                return _accessToken;
+            }
+
+            string 请求体 = JsonSerializer.Serialize(new { Email = _authEmail, Password = _authPassword });
+            using var 内容 = new StringContent(请求体, Encoding.UTF8, "application/json");
+            using HttpResponseMessage 响应 = await _httpClient!.PostAsync("/api/Login", 内容);
+
+            string 响应文本 = await 响应.Content.ReadAsStringAsync();
+            if (!响应.IsSuccessStatusCode)
+            {
+                Console.WriteLine($"[鉴权] 登录失败：HTTP {(int)响应.StatusCode} {响应文本}");
+                return null;
+            }
+
+            using var 文档 = JsonDocument.Parse(响应文本);
+            JsonElement 根 = 文档.RootElement;
+
+            if (根.TryGetProperty("token", out JsonElement 令牌节点))
+                _accessToken = 令牌节点.GetString();
+
+            if (根.TryGetProperty("expiresAt", out JsonElement 过期节点) && 过期节点.TryGetInt64(out long 过期))
+                _accessTokenExpireUnix = 过期;
+            else
+                _accessTokenExpireUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 3600;
+
+            if (根.TryGetProperty("userId", out JsonElement 用户节点) && 用户节点.TryGetInt32(out int 用户编号))
+                UserId = 用户编号;
+
+            if (string.IsNullOrEmpty(_accessToken))
+            {
+                Console.WriteLine("[鉴权] 登录响应中缺少 token 字段，服务端可能仍是旧版本");
+                return null;
+            }
+
+            Console.WriteLine($"[鉴权] 登录成功：{_authEmail}，令牌有效至 {DateTimeOffset.FromUnixTimeSeconds(_accessTokenExpireUnix).LocalDateTime:yyyy-MM-dd HH:mm:ss}");
+            return _accessToken;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[鉴权] 登录异常：{ex.Message}");
+            return null;
+        }
+        finally
+        {
+            _tokenLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// 令牌注入处理器：除登录接口外，自动为每个请求附加 Authorization 头，
+    /// 令牌失效（401）时清除缓存并重试一次。
+    /// </summary>
+    private sealed class TokenInjectHandler : DelegatingHandler
+    {
+        private readonly AdvertisingServiceHelper _所有者;
+
+        public TokenInjectHandler(AdvertisingServiceHelper 所有者)
+        {
+            _所有者 = 所有者;
+        }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            bool 是登录请求 = request.RequestUri?.AbsolutePath
+                .Contains("/api/Login", StringComparison.OrdinalIgnoreCase) == true;
+
+            if (!是登录请求)
+            {
+                string? 令牌 = await _所有者.EnsureTokenAsync();
+                if (!string.IsNullOrEmpty(令牌))
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", 令牌);
+            }
+
+            HttpResponseMessage 响应 = await base.SendAsync(request, cancellationToken);
+
+            // 令牌过期或服务端更换了签名密钥：作废缓存，重新登录后再试一次
+            if (响应.StatusCode == System.Net.HttpStatusCode.Unauthorized && !是登录请求
+                && request.RequestUri != null)
+            {
+                响应.Dispose();
+                _所有者._accessToken = null;
+                _所有者._accessTokenExpireUnix = 0;
+
+                string? 新令牌 = await _所有者.EnsureTokenAsync();
+                if (!string.IsNullOrEmpty(新令牌))
+                {
+                    using var 重试请求 = await 复制请求(request);
+                    重试请求.Headers.Authorization = new AuthenticationHeaderValue("Bearer", 新令牌);
+                    return await base.SendAsync(重试请求, cancellationToken);
+                }
+
+                // 无凭据可重新登录时，把原始的 401 结果以空内容返回，交由上层 EnsureSuccessStatusCode 抛出
+                return new HttpResponseMessage(System.Net.HttpStatusCode.Unauthorized);
+            }
+
+            return 响应;
+        }
+
+        private static async Task<HttpRequestMessage> 复制请求(HttpRequestMessage 原始)
+        {
+            var 副本 = new HttpRequestMessage(原始.Method, 原始.RequestUri);
+            if (原始.Content != null)
+            {
+                byte[] 内容字节 = await 原始.Content.ReadAsByteArrayAsync();
+                副本.Content = new ByteArrayContent(内容字节);
+                foreach (var 头 in 原始.Content.Headers)
+                    副本.Content.Headers.TryAddWithoutValidation(头.Key, 头.Value);
+            }
+            foreach (var 头 in 原始.Headers)
+                副本.Headers.TryAddWithoutValidation(头.Key, 头.Value);
+            return 副本;
+        }
+    }
+
+    /// <summary>
     /// 初始化SignalR连接
     /// </summary>
     private void InitializeSignalR()
     {
         _hubConnection = new HubConnectionBuilder()
-            .WithUrl(_hubUrl)
+            .WithUrl(_hubUrl, options =>
+            {
+                // WebSocket / SSE 无法携带请求头，SignalR 会把令牌放入 access_token 查询参数，
+                // 服务端认证处理器两种来源都支持。
+                options.AccessTokenProvider = () => EnsureTokenAsync();
+            })
             .WithAutomaticReconnect(new[] { TimeSpan.FromSeconds(0), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30) })
             .Build();
 

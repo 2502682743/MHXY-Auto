@@ -191,6 +191,16 @@
             if (options && options.email) {
                 this.email = decodeURIComponent(options.email);
             }
+
+            // 已持有未过期的访问令牌时直接进入，无需重新输入密码
+            const token = uni.getStorageSync('authToken');
+            const expireAt = parseInt(uni.getStorageSync('tokenExpireAt') || '0', 10);
+            const 令牌可用 = token && (!expireAt || Date.now() / 1000 < expireAt - 60);
+
+            if (this.autoLogin && 令牌可用) {
+                uni.redirectTo({ url: '/pages/index/index' });
+                return;
+            }
             
             if (this.autoLogin && this.email && this.password) {
                 this.handleLogin();
@@ -199,26 +209,25 @@
         methods: {
             loadSavedCredentials() {
                 const savedEmail = uni.getStorageSync('savedEmail');
-                const savedPassword = uni.getStorageSync('savedPassword');
                 const rememberMe = uni.getStorageSync('rememberMe') === 'true';
                 const autoLogin = uni.getStorageSync('autoLogin') === 'true';
                 
-                if (rememberMe && savedEmail && savedPassword) {
+                if (rememberMe && savedEmail) {
                     this.email = savedEmail;
-                    this.password = savedPassword;
                     this.rememberMe = true;
                     this.autoLogin = autoLogin;
                 }
+
+                // 明文密码不再保存在本地，历史遗留数据一并清除
+                uni.removeStorageSync('savedPassword');
             },
             saveCredentials() {
                 if (this.rememberMe) {
                     uni.setStorageSync('savedEmail', this.email);
-                    uni.setStorageSync('savedPassword', this.password);
                     uni.setStorageSync('rememberMe', 'true');
                     uni.setStorageSync('autoLogin', this.autoLogin ? 'true' : 'false');
                 } else {
                     uni.removeStorageSync('savedEmail');
-                    uni.removeStorageSync('savedPassword');
                     uni.removeStorageSync('rememberMe');
                     uni.removeStorageSync('autoLogin');
                 }
@@ -260,8 +269,13 @@
                     
                     if (response && response.success) {
                         this.saveCredentials();
+                        uni.setStorageSync('authToken', response.token || '');
+                        uni.setStorageSync('tokenExpireAt', response.expiresAt || 0);
                         uni.setStorageSync('userId', response.userId);
                         uni.setStorageSync('userEmail', response.email);
+
+                        // 登录后即刻清除内存中的密码
+                        this.password = '';
 
                         uni.hideLoading();
                         uni.redirectTo({

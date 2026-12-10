@@ -5,11 +5,13 @@ using Liang.Advertising.Services;
 using Liang.Common;
 using Liang.Common.Min;
 using Liang.Model;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using OpenCvSharp.Text;
 using System.IO;
+using System.Security.Claims;
 using TaskStatus = Liang.Model.TaskStatus;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -46,6 +48,11 @@ builder.Services.AddSignalR(options =>
 // Add Antiforgery services
 builder.Services.AddAntiforgery();
 
+// 鉴权：令牌认证 + 授权策略（使用框架内置的 AuthenticationHandler，无需额外 NuGet 包）
+builder.Services.AddAuthentication(AuthServer.方案名)
+    .AddScheme<AuthenticationSchemeOptions, TokenAuthHandler>(AuthServer.方案名, null);
+builder.Services.AddAuthorization();
+
 // Add database services
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseMySql(
@@ -66,6 +73,43 @@ using (var scope = app.Services.CreateScope())
 
 // 从配置中获取 GetUrlAddress 数组
 app.UseCors("AllowAll");
+
+// 鉴权管道：先解析令牌，再由下面的中间件统一拦截需要登录的接口
+app.UseAuthentication();
+app.UseAuthorization();
+
+// 接口鉴权：除登录、注册与广告位外的 /api/* 全部要求有效令牌。
+// 采用统一中间件而非逐个接口加 RequireAuthorization，避免新增接口时漏加保护。
+var 匿名接口 = new[] { "/api/Login", "/api/CreateUser", "/api/advertisements" };
+app.Use(async (ctx, next) =>
+{
+    string 路径 = (ctx.Request.Path.Value ?? string.Empty).TrimEnd('/');
+    bool 需要鉴权 = 路径.StartsWith("/api", StringComparison.OrdinalIgnoreCase)
+        && !匿名接口.Any(p => 路径.Equals(p, StringComparison.OrdinalIgnoreCase));
+
+    if (需要鉴权)
+    {
+        if (ctx.User.Identity?.IsAuthenticated != true)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await ctx.Response.WriteAsJsonAsync(new { success = false, message = "未授权：缺少或无效的访问令牌" });
+            return;
+        }
+
+        // 横向越权防护：地址栏上的 userId 必须与令牌内的用户一致
+        if (ctx.Request.Query.TryGetValue("userId", out var 查询用户)
+            && int.TryParse(查询用户.ToString(), out int 参数用户)
+            && AuthServer.取当前用户编号(ctx.User) is int 令牌用户
+            && 参数用户 != 令牌用户)
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await ctx.Response.WriteAsJsonAsync(new { success = false, message = "禁止访问：userId 与访问令牌不一致" });
+            return;
+        }
+    }
+
+    await next();
+});
 
 // 添加全局错误处理中间件
 app.UseErrorHandler();
@@ -165,19 +209,48 @@ app.MapPost("/api/advertisements", (ApplicationDbContext db, Advertisement ad) =
 
 #region 用户相关接口
 
-app.MapPost("/api/Login", (ApplicationDbContext db, User user) =>
+app.MapPost("/api/Login", (ApplicationDbContext db, User user, IConfiguration 配置) =>
 {
     var (success, message, loginUser) = UserServer.Login(db, user.Email, user.Password);
     if (!success)
     {
         return Results.BadRequest(new { success, message });
     }
-    return Results.Ok(new { success, message, userId = loginUser!.Id, email = loginUser.Email });
+
+    // 历史数据里的密码为摘要直存，登录成功后自动升级为加盐哈希。
+    // 升级只发生一次，之后按 PBKDF2 校验。
+    if (!AuthServer.是加盐哈希(loginUser!.Password))
+    {
+        loginUser.Password = AuthServer.创建哈希(user.Password);
+        loginUser.UpdatedAt = DateTime.Now;
+        db.SaveChanges();
+        Console.WriteLine($"[鉴权] 账号密码已升级为加盐哈希: {loginUser.Email}");
+    }
+
+    string 密钥 = AuthServer.获取签名密钥(配置);
+    int 有效小时 = int.TryParse(配置["Auth:TokenHours"], out int 配置小时) && 配置小时 > 0
+        ? 配置小时
+        : AuthServer.默认有效期小时;
+    string 令牌 = AuthServer.签发令牌(loginUser.Id, loginUser.Email, 密钥, 有效小时);
+    long 过期时间 = DateTimeOffset.UtcNow.AddHours(有效小时).ToUnixTimeSeconds();
+
+    return Results.Ok(new
+    {
+        success,
+        message,
+        userId = loginUser.Id,
+        email = loginUser.Email,
+        token = 令牌,
+        expiresAt = 过期时间
+    });
 }).DisableAntiforgery();
 
 app.MapGet("/api/GetUsers", (ApplicationDbContext db, string email = null) =>
 {
-    return Results.Ok(UserServer.GetUsers(db, email));
+    // 密码字段不下发：返回脱敏投影，避免摘要外泄（此接口曾被匿名调用直接读出所有密码）
+    var 用户列表 = UserServer.GetUsers(db, email)
+        .Select(u => new { u.Id, u.Email, u.CreatedAt, u.UpdatedAt });
+    return Results.Ok(用户列表);
 });
 
 app.MapPost("/api/CreateUser", (ApplicationDbContext db, User user) =>
@@ -187,7 +260,7 @@ app.MapPost("/api/CreateUser", (ApplicationDbContext db, User user) =>
     {
         return Results.BadRequest(message);
     }
-    return Results.Created($"/api/users/{createdUser!.Id}", createdUser);
+    return Results.Created($"/api/users/{createdUser!.Id}", new { createdUser.Id, createdUser.Email, createdUser.CreatedAt });
 });
 #endregion
 

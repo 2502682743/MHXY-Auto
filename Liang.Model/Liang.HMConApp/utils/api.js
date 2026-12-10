@@ -1,19 +1,40 @@
  const BASE_URL = 'http://127.0.0.1:5556';
 //const BASE_URL = 'http://localhost:5556';
 
+// 访问令牌由登录接口签发，所有接口请求都需要携带
+const getToken = () => uni.getStorageSync('authToken') || '';
+
+const 处理未授权 = () => {
+	uni.removeStorageSync('authToken');
+	uni.removeStorageSync('tokenExpireAt');
+	uni.showToast({ title: '登录已过期，请重新登录', icon: 'none' });
+	setTimeout(() => {
+		uni.reLaunch({ url: '/pages/login/index' });
+	}, 800);
+};
+
 const request = (options) => {
 	return new Promise((resolve, reject) => {
+		const token = getToken();
+		const header = {
+			'Content-Type': 'application/json',
+			...options.header
+		};
+		if (token) {
+			header['Authorization'] = 'Bearer ' + token;
+		}
+
 		uni.request({
 			url: BASE_URL + (options.url || ''),
 			method: options.method || 'GET',
 			data: options.data || {},
-			header: {
-				'Content-Type': 'application/json',
-				...options.header
-			},
+			header: header,
 			success: (res) => {
 				if (res.statusCode === 200 || res.statusCode === 201) {
 					resolve(res.data);
+				} else if (res.statusCode === 401) {
+					处理未授权();
+					reject(res);
 				} else {
 					reject(res);
 				}
@@ -100,14 +121,19 @@ const api = {
 	// 客户端截图相关
 	getClientScreenshot: async (clientId) => {
 		return new Promise((resolve, reject) => {
+			const token = getToken();
 			uni.request({
 				url: BASE_URL + `/api/GetClientScreenshot?clientId=${clientId}`,
 				method: "GET",
 				responseType: "arraybuffer",
+				header: token ? { 'Authorization': 'Bearer ' + token } : {},
 				success: (res) => {
 					if (res.statusCode === 200) {
 						const base64 = uni.arrayBufferToBase64(res.data);
 						resolve(base64);
+					} else if (res.statusCode === 401) {
+						处理未授权();
+						reject(res);
 					} else {
 						reject(res);
 					}
@@ -145,9 +171,11 @@ const api = {
 	// 头像相关
 	getHeadPic: async (clientId, name) => {
 		return new Promise((resolve, reject) => {
+			const token = getToken();
 			uni.downloadFile({
 				url: BASE_URL +
 					`/api/GetHeadPic?clientId=${clientId}&name=${encodeURIComponent(name || "")}`,
+				header: token ? { 'Authorization': 'Bearer ' + token } : {},
 				success: (res) => {
 					if (res.statusCode === 200) {
 						resolve(res.tempFilePath);
@@ -176,9 +204,11 @@ const api = {
 	}),
 	getTaskStatusHeadPicByTaskStatusId: (taskStatusId) => {
 		return new Promise((resolve, reject) => {
+			const token = getToken();
 			uni.downloadFile({
 				url: BASE_URL +
 					`/api/GetTaskStatusHeadPicByTaskStatusId?taskStatusId=${taskStatusId}`,
+				header: token ? { 'Authorization': 'Bearer ' + token } : {},
 				success: (res) => {
 					if (res.statusCode === 200) {
 						resolve(res.tempFilePath);

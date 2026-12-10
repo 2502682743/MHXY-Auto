@@ -26,7 +26,7 @@ namespace Liang.Model
 
         public Random random { get; set; } = new Random();
 
-        public string SendEmail = "1669948604@qq.com";  // 替换为你的QQ邮箱
+        public string SendEmail = "your-sender@qq.com";
 
         /// <summary>
         /// 鼠标移动中...

@@ -80,7 +80,7 @@ namespace Liang.Advertising.Services
                 mailMessage.IsBodyHtml = false;
                 
                 // 发送邮件
-                QQMail.Instance.SendMail("1669948604@qq.com", mailMessage);
+                QQMail.Instance.SendMail("admin@example.com", mailMessage);
             }
             catch (Exception)
             {

@@ -24,7 +24,7 @@ namespace Liang.MasterControl
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
         private AdvertisingServiceHelper _advertisingService;
-        private const string _userEmail = "3902051285@qq.com";
+        private static string _userEmail = "admin@example.com";
 
         /// <summary>
         /// 客户端状态上报超过该时间即判定离线（客户端每 60 秒上报一次，3 分钟足以容错）
@@ -110,7 +110,14 @@ namespace Liang.MasterControl
 
         private async void InitializeAdvertisingService()
         {
-            _advertisingService = new AdvertisingServiceHelper();
+            // 鉴权凭据来自同目录的 MasterControl.auth.json（可选）：
+            // { "email": "账号邮箱", "password": "登录密码" }
+            // 文件不存在时按未配置处理，仅能在服务端未开启鉴权时使用。
+            var (认证邮箱, 认证密码) = 读取服务端凭据();
+            if (!string.IsNullOrWhiteSpace(认证邮箱))
+                _userEmail = 认证邮箱;
+
+            _advertisingService = new AdvertisingServiceHelper(_userEmail, 认证密码);
 
             // 订阅SignalR事件
             _advertisingService.MessageReceived += OnMessageReceived;
@@ -132,8 +139,35 @@ namespace Liang.MasterControl
             InitializeHeadPicUpdateTimer();
         }
 
-        private async Task LoadDevices()
+        /// <summary>
+        /// 读取服务端登录凭据。优先使用同目录 MasterControl.auth.json，
+        /// 内容形如 { "email": "账号邮箱", "password": "登录密码" }。
+        /// 文件不存在或读取失败时返回空，表示不携带令牌。
+        /// </summary>
+        private static (string? 邮箱, string? 密码) 读取服务端凭据()
         {
+            try
+            {
+                string 路径 = System.IO.Path.Combine(AppContext.BaseDirectory, "MasterControl.auth.json");
+                if (!File.Exists(路径))
+                    return (null, null);
+
+                var 配置 = JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(路径));
+                if (配置 == null)
+                    return (null, null);
+
+                配置.TryGetValue("email", out string? 邮箱);
+                配置.TryGetValue("password", out string? 密码);
+                return (邮箱, 密码);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"读取服务端凭据失败：{ex.Message}");
+                return (null, null);
+            }
+        }
+
+        private async Task LoadDevices()        {
             try
             {
                 // 保存现有的截图信息

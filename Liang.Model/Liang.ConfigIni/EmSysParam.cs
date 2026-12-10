@@ -57,6 +57,8 @@ namespace Liang.ConfigIni
         NewbieTrialLastSendDate,
         AutoShutdownWhenAllActive,
         复核活跃值,
-        BackstageClick
+        BackstageClick,
+        AuthEmail,
+        AuthPassword
     }
 }

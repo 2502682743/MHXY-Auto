@@ -16,11 +16,10 @@ namespace Liang.Common
         public static QQMail Instance = new Lazy<QQMail>(() => new QQMail()).Value;
 
         public string ToEmail = "";
-        //3902051285@qq.com
-        // 定义发件人和收件人的邮箱地址
-        public string fromEmail = "1669948604@qq.com";  // 替换为你的QQ邮箱
+        // 定义发件人和收件人的邮箱地址（请替换为自己的账号）
+        public string fromEmail = "your-sender@qq.com";
 
-        public string fromEmailKey = "nyaqahgjoyhydbjb";  // 替换为你的QQ邮箱
+        public string fromEmailKey = "YOUR_SMTP_AUTH_CODE";
 
         
         public void SendMail(string toEmail, MailMessage Message)
@@ -54,10 +53,8 @@ namespace Liang.Common
             //client.Timeout = 10000;
             //不和请求一块发送。
             client.UseDefaultCredentials = false;
-            //验证发件人身份(发件人的邮箱，邮箱里的生成授权码);
-            client.Credentials = new NetworkCredential(fromEmail, fromEmailKey);//szcodirtgvjgbfii
-                                                                                      //网易邮箱客户端授权码DJURBEKTXEWXQATX
-                                                                                      //client.Credentials = new NetworkCredential("liulijun3236@163.com", "ZAJDNCKWHUBHQIMY");
+            //验证发件人身份(发件人的邮箱，邮箱里生成的授权码)
+            client.Credentials = new NetworkCredential(fromEmail, fromEmailKey);
             try
             {
                 //发送

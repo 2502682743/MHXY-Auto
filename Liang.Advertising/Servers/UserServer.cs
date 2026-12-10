@@ -33,7 +33,7 @@ namespace Liang.Advertising.Servers
                 return (false, "User not found", null);
             }
 
-            if (user.Password != password)
+            if (!AuthServer.校验密码(password, user.Password))
             {
                 return (false, "Invalid password", null);
             }
@@ -49,6 +49,11 @@ namespace Liang.Advertising.Servers
         /// <returns>元组：(是否成功, 消息, 创建的用户)</returns>
         public static (bool success, string message, User? user) CreateUser(ApplicationDbContext db, User user)
         {
+            if (string.IsNullOrWhiteSpace(user.Email))
+            {
+                return (false, "Email is required", null);
+            }
+
             if (db.Users.Any(u => u.Email == user.Email))
             {
                 return (false, "Email already exists", null);
@@ -58,6 +63,9 @@ namespace Liang.Advertising.Servers
             {
                 return (false, "Password is required", null);
             }
+
+            // 密码统一以加盐哈希入库，不再保存可直接比对的摘要
+            user.Password = AuthServer.创建哈希(user.Password);
 
             user.CreatedAt = DateTime.Now;
             user.UpdatedAt = DateTime.Now;
