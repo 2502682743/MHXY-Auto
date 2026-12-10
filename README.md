@@ -1,6 +1,6 @@
 # MHXY-Auto
-MHXY-Auto｜梦幻西游手游电脑版自动化，适用于梦幻时空多开自动化集群 · 一控5,拥有手机端，可实时查看任务进度与状态并操控
-# MHXY-Auto
+
+**梦幻西游手游电脑版自动化，适用于梦幻时空多开自动化集群 · 一控 5，拥有手机端，可实时查看任务进度与状态并操控**
 
 一台主控端驱动多台 Windows 客户端。YOLO + PaddleOCR 读取游戏画面与文字，消息级输入注入完成点击、拖拽与键入，SignalR 实时下发任务、回流刷怪进度与角色状态。全程不抢占鼠标键盘。
 
@@ -31,36 +31,55 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
         └─ PostMessage        做操作
 ```
 
-| 目录                           | 说明                                   |
-| ---------------------------- | ------------------------------------ |
-| `Liang.Advertising`          | 服务端：Web API、SignalR Hub、EF Core 数据访问 |
-| `Liang.Model/Liang.MHSY`     | 执行端 `sysGW`：WPF 客户端，识图 + 输入注入 + 任务调度 |
-| `Liang.Model/Liang.HMConApp` | 主控端：uni-app + Vue 3 移动端界面            |
-| `Liang.Common.Win`           | 公共库：鼠标消息注入、窗口激活、SignalR 客户端封装        |
-| `Liang.MasterControl`        | 桌面端主控（WPF）                           |
+| 目录 | 说明 |
+|---|---|
+| `Liang.Advertising` | 服务端：Web API、SignalR Hub、EF Core 数据访问 |
+| `Liang.Model/Liang.MHSY` | 执行端 `sysGW`：WPF 客户端，识图 + 输入注入 + 任务调度 |
+| `Liang.Model/Liang.HMConApp` | 主控端：uni-app + Vue 3 移动端界面 |
+| `Liang.Model/Liang.MasterControl` | 桌面主控（WPF） |
+| `Liang.Common.Win` | 公共库：鼠标消息注入、窗口激活、SignalR 客户端封装 |
+| `Liang.Common` / `Liang.Controller` / `Liang.IAbstraction` | 服务端公共库与任务控制抽象 |
+| `YOLO` | YOLO 推理封装（ONNX Runtime） |
+| `Liang.Model/*` | 模型层、配置、OCR 封装、登录、通知等子模块 |
+
+目录层级不要调整：项目间使用 `..\..\` 相对路径互相引用，扁平化会导致编译失败。
 
 ## 快速开始
 
+### 前置准备
+
+1. **MySQL** 实例，启动前改 `Liang.Advertising/appsettings.json` 里的 `DefaultConnection`
+2. **PaddleOCR 模型** — 从 [PaddleOCR 官方](https://github.com/PaddlePaddle/PaddleOCR) 下载 `ch_PP-OCRv4_det_infer`、`ch_PP-OCRv4_rec_infer`、`ch_ppocr_mobile_v2.0_cls_infer`，放到
+   `Liang.Model/Liang.MHSY/PaddleOCRLib/inference/` 下（同名目录）
+3. **YOLO 模型** — 使用自己的游戏截图训练，导出 `best.onnx` 放到
+   `Liang.Model/Liang.MHSY/ONNX/best.onnx`（模型与训练数据不随仓库分发）
+
+### 运行
+
 ```bash
-# 服务端（需 MySQL，连接串见 appsettings.json）
+# 服务端
 cd Liang.Advertising
 dotnet run
 
 # 执行端
 cd Liang.Model/Liang.MHSY
 dotnet build sysGW.csproj
-# 输出目录下的 sysGW.exe 运行，首次启动配置服务端地址与识别模型路径
+# 运行输出目录下的 sysGW.exe，配置服务端地址与模型路径
 
 # 主控端
 cd Liang.Model/Liang.HMConApp
 npm install && npm run dev
 ```
 
-运行前需准备：MySQL 实例、YOLO ONNX 模型、PaddleOCR 模型文件。
+主控端云打包需在 `manifest.json` 里把 `appid` 换成自己的 DCloud 应用 ID。
 
 ## 技术栈
 
 .NET 8 · ASP.NET Core · SignalR · EF Core (Pomelo.MySql) · WPF · ONNX Runtime (DirectML) · OpenCvSharp4 · PaddleOCRSharp · uni-app + Vue 3
+
+## 第三方组件
+
+`PaddleOCR.dll` 为 PaddleOCR 官方 native 库（Apache-2.0）。其余依赖见各 `*.csproj` 中的 NuGet 引用。
 
 ## 免责声明
 

@@ -1,0 +1,14 @@
+{
+  "name": "liang-hmconapp",
+  "version": "1.0.0",
+  "description": "梦幻西游手游控制端",
+  "main": "main.js",
+  "scripts": {
+    "dev": "uni",
+    "build": "uni build"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^8.0.0"
+  },
+  "devDependencies": {}
+}

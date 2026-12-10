@@ -1,0 +1,33 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.pdb
+*.cache
+TestResults/
+
+# 模型文件（体积大 / 需自行准备，见 README）
+*.onnx
+*.pt
+PaddleOCRLib/inference/*_infer/
+
+# uni-app
+node_modules/
+unpackage/
+.hbuilderx/
+
+# 运行日志
+*.log
+logs/
+
+# 本地配置
+*.local.json
+SysParam.ini
+appsettings.Production.json
+
+# 工作区
+.workbuddy/
+.DS_Store
+Thumbs.db

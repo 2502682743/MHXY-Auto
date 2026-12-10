@@ -1,0 +1,838 @@
+<Window
+    x:Class="Liang.MHSY.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:MatTo="clr-namespace:Liang.Common.Win;assembly=Liang.Common.Win"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Liang.MHSY"
+    xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="MainWindow"
+    Width="1920"
+    Height="1050"
+    AllowsTransparency="True"
+    Background="Transparent"
+    Closing="Window_Closing"
+    Left="0"
+    Loaded="Window_Loaded"
+    Style="{StaticResource MaterialDesignWindow}"
+    Top="0"
+    Topmost="True"
+    WindowState="Maximized"
+    WindowStyle="None">
+    <Window.Resources>
+        <MatTo:MatToImageSourceConverter x:Key="MatToImageSourceConverter" />
+
+        <ContextMenu x:Key="CheckBoxContextMenu">
+            <MenuItem Click="MenuItem_Click_1" Header="设为队长" />
+            <MenuItem Click="MenuItem_Click_2" Header="显示" />
+        </ContextMenu>
+        <Storyboard
+            x:Key="MainPathGlowStoryboard"
+            AutoReverse="True"
+            RepeatBehavior="Forever">
+
+            <!--  呼吸透明度  -->
+            <DoubleAnimation
+                Storyboard.TargetName="MainGlowPath"
+                Storyboard.TargetProperty="Opacity"
+                From="0.5"
+                To="1"
+                Duration="0:0:3" />
+
+            <!--  呼吸粗细  -->
+            <DoubleAnimation
+                Storyboard.TargetName="MainGlowPath"
+                Storyboard.TargetProperty="StrokeThickness"
+                From="1.2"
+                To="3.2"
+                Duration="0:0:3" />
+            <!--  流光动画  -->
+            <DoubleAnimation
+                AutoReverse="True"
+                RepeatBehavior="Forever"
+                Storyboard.TargetName="MainGlowPath"
+                Storyboard.TargetProperty="Stroke.(GradientBrush.GradientStops)[0].Offset"
+                From="0"
+                To="5"
+                Duration="0:0:2.5" />
+            <DoubleAnimation
+                AutoReverse="True"
+                RepeatBehavior="Forever"
+                Storyboard.TargetName="MainGlowPath"
+                Storyboard.TargetProperty="Stroke.(GradientBrush.GradientStops)[1].Offset"
+                From="0.5"
+                To="5.5"
+                Duration="0:0:2.5" />
+
+        </Storyboard>
+
+    </Window.Resources>
+
+    <Grid Name="RootGrid" Background="Transparent">
+
+        <materialDesign:DrawerHost
+            x:Name="DrawerHost"
+            BorderBrush="{DynamicResource MaterialDesignDivider}"
+            BorderThickness="2"
+            BottomDrawerBackground="{DynamicResource SecondaryHueLightBrush}"
+            BottomDrawerCornerRadius="20 20 0 0"
+            IsRightDrawerOpen="False">
+
+            <Grid>
+                <!--  主边框路径  -->
+                <Path
+                    x:Name="MainGlowPath"
+                    Margin="0,6,0,0"
+                    VerticalAlignment="Top"
+                    Panel.ZIndex="999"
+                    Stretch="Uniform"
+                    StrokeThickness="1.5">
+                    <Path.Stroke>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Offset="0" Color="#00AAFF" />
+                            <GradientStop Offset="0.5" Color="#0066FF" />
+                            <GradientStop Offset="1" Color="#00AAFF" />
+                        </LinearGradientBrush>
+                    </Path.Stroke>
+                    <Path.Data>
+                        <PathGeometry>
+                            <PathFigure StartPoint="0,0">
+                                <LineSegment Point="30,0" />
+                                <LineSegment Point="35,1.3" />
+                                <LineSegment Point="65,1.3" />
+                                <LineSegment Point="70,0" />
+                                <LineSegment Point="100,0" />
+                            </PathFigure>
+                        </PathGeometry>
+                    </Path.Data>
+                    <Path.Triggers>
+                        <EventTrigger RoutedEvent="Path.Loaded">
+                            <BeginStoryboard Storyboard="{DynamicResource MainPathGlowStoryboard}" />
+                        </EventTrigger>
+                    </Path.Triggers>
+
+                </Path>
+
+
+                <!--  四角装饰元素  -->
+                <Path
+                    Margin="10,30,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Stroke="#00FFFF"
+                    StrokeThickness="2">
+                    <Path.Data>
+                        <PathGeometry>
+                            <PathFigure StartPoint="0,5">
+                                <LineSegment Point="5,0" />
+                                <LineSegment Point="15,0" />
+                            </PathFigure>
+                        </PathGeometry>
+                    </Path.Data>
+                </Path>
+                <Path
+                    Margin="0,30,10,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Stroke="#00FFFF"
+                    StrokeThickness="2">
+                    <Path.Data>
+                        <PathGeometry>
+                            <PathFigure StartPoint="5,0">
+                                <LineSegment Point="15,0" />
+                                <LineSegment Point="20,5" />
+                            </PathFigure>
+                        </PathGeometry>
+                    </Path.Data>
+                </Path>
+                <Path
+                    Margin="10,0,0,50"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Stroke="#00FFFF"
+                    StrokeThickness="2">
+                    <Path.Data>
+                        <PathGeometry>
+                            <PathFigure StartPoint="0,5">
+                                <LineSegment Point="0,20" />
+                                <LineSegment Point="15,20" />
+                            </PathFigure>
+                        </PathGeometry>
+                    </Path.Data>
+                </Path>
+                <Path
+                    Margin="0,0,10,50"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Stroke="#00FFFF"
+                    StrokeThickness="2">
+                    <Path.Data>
+                        <PathGeometry>
+                            <PathFigure StartPoint="0,0">
+                                <LineSegment Point="20,0" />
+                                <LineSegment Point="20,-20" />
+                            </PathFigure>
+                        </PathGeometry>
+                    </Path.Data>
+                </Path>
+
+                <!--  标题文字  -->
+                <TextBlock
+                    Margin="0,3,0,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Foreground="White">
+                    <TextBlock.Effect>
+                        <DropShadowEffect
+                            BlurRadius="8"
+                            Opacity="0.8"
+                            Color="#0088FF" />
+                    </TextBlock.Effect>
+                    <Run Text="智能WDSY系统--" />
+                    <Run Text="{Binding CurrTaskQueueName.Name}" />
+                </TextBlock>
+
+                <Grid>
+                    <ScrollViewer Name="MainUniGrid">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="10,30,0,0">
+                                <UniformGrid
+                                    Width="auto"
+                                    MaxWidth="485"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top"
+                                    Panel.ZIndex="9999"
+                                    Background="White"
+                                    Columns="3">
+
+                                    <CheckBox
+                                        Margin="5,0"
+                                        IsChecked="{Binding 角色任务完成状态[0].Status}"
+                                        Tag="0">
+                                        <CheckBox.ContextMenu>
+                                            <StaticResource ResourceKey="CheckBoxContextMenu" />
+                                        </CheckBox.ContextMenu>
+                                        <ContentControl>
+                                            <StackPanel>
+                                                <Image
+                                                    Width="50"
+                                                    Height="50"
+                                                    Margin="5,0"
+                                                    HorizontalAlignment="Left"
+                                                    Source="{Binding 角色任务完成状态[0].HeadPic, Converter={StaticResource MatToImageSourceConverter}}" />
+                                                <TextBlock Text="{Binding 角色任务完成状态[0].Handle}" />
+                                                <TextBlock>
+                                                    <Run Text="角色名:" />
+                                                    <Run Text="{Binding 角色任务完成状态[0].Name}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="活跃值:" />
+                                                    <Run Text="{Binding 角色任务完成状态[0].HYZ}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="金币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[0].GoldCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="银币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[0].SilverCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="需要修理:" />
+                                                    <Run Text="{Binding 角色任务完成状态[0].Repair}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                        </ContentControl>
+                                    </CheckBox>
+
+                                    <CheckBox
+                                        Margin="5,0"
+                                        IsChecked="{Binding 角色任务完成状态[1].Status}"
+                                        Tag="1">
+                                        <CheckBox.ContextMenu>
+                                            <StaticResource ResourceKey="CheckBoxContextMenu" />
+                                        </CheckBox.ContextMenu>
+                                        <ContentControl>
+                                            <StackPanel>
+                                                <Image
+                                                    Width="50"
+                                                    Height="50"
+                                                    Margin="5,0"
+                                                    HorizontalAlignment="Left"
+                                                    Source="{Binding 角色任务完成状态[1].HeadPic, Converter={StaticResource MatToImageSourceConverter}}" />
+                                                <TextBlock Text="{Binding 角色任务完成状态[1].Handle}" />
+                                                <TextBlock>
+                                                    <Run Text="角色名:" />
+                                                    <Run Text="{Binding 角色任务完成状态[1].Name}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="活跃值:" />
+                                                    <Run Text="{Binding 角色任务完成状态[1].HYZ}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="金币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[1].GoldCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="银币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[1].SilverCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="需要修理:" />
+                                                    <Run Text="{Binding 角色任务完成状态[1].Repair}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                        </ContentControl>
+                                    </CheckBox>
+
+                                    <CheckBox
+                                        Margin="5,0"
+                                        IsChecked="{Binding 角色任务完成状态[2].Status}"
+                                        Tag="2">
+                                        <CheckBox.ContextMenu>
+                                            <StaticResource ResourceKey="CheckBoxContextMenu" />
+                                        </CheckBox.ContextMenu>
+                                        <ContentControl>
+                                            <StackPanel>
+                                                <Image
+                                                    Width="50"
+                                                    Height="50"
+                                                    Margin="5,0"
+                                                    HorizontalAlignment="Left"
+                                                    Source="{Binding 角色任务完成状态[2].HeadPic, Converter={StaticResource MatToImageSourceConverter}}" />
+                                                <TextBlock Text="{Binding 角色任务完成状态[2].Handle}" />
+                                                <TextBlock>
+                                                    <Run Text="角色名:" />
+                                                    <Run Text="{Binding 角色任务完成状态[2].Name}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="活跃值:" />
+                                                    <Run Text="{Binding 角色任务完成状态[2].HYZ}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="金币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[2].GoldCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="银币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[2].SilverCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="需要修理:" />
+                                                    <Run Text="{Binding 角色任务完成状态[2].Repair}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                        </ContentControl>
+                                    </CheckBox>
+
+                                    <CheckBox
+                                        Margin="5,0"
+                                        IsChecked="{Binding 角色任务完成状态[3].Status}"
+                                        Tag="3">
+                                        <CheckBox.ContextMenu>
+                                            <StaticResource ResourceKey="CheckBoxContextMenu" />
+                                        </CheckBox.ContextMenu>
+                                        <ContentControl>
+                                            <StackPanel>
+                                                <Image
+                                                    Width="50"
+                                                    Height="50"
+                                                    Margin="5,0"
+                                                    HorizontalAlignment="Left"
+                                                    Source="{Binding 角色任务完成状态[3].HeadPic, Converter={StaticResource MatToImageSourceConverter}}" />
+                                                <TextBlock Text="{Binding 角色任务完成状态[3].Handle}" />
+                                                <TextBlock>
+                                                    <Run Text="角色名:" />
+                                                    <Run Text="{Binding 角色任务完成状态[3].Name}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="活跃值:" />
+                                                    <Run Text="{Binding 角色任务完成状态[3].HYZ}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="金币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[3].GoldCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="银币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[3].SilverCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="需要修理:" />
+                                                    <Run Text="{Binding 角色任务完成状态[3].Repair}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                        </ContentControl>
+                                    </CheckBox>
+
+                                    <CheckBox
+                                        Margin="5,0"
+                                        IsChecked="{Binding 角色任务完成状态[4].Status}"
+                                        Tag="4">
+                                        <CheckBox.ContextMenu>
+                                            <StaticResource ResourceKey="CheckBoxContextMenu" />
+                                        </CheckBox.ContextMenu>
+                                        <ContentControl>
+                                            <StackPanel>
+                                                <Image
+                                                    Width="50"
+                                                    Height="50"
+                                                    Margin="5,0"
+                                                    HorizontalAlignment="Left"
+                                                    Source="{Binding 角色任务完成状态[4].HeadPic, Converter={StaticResource MatToImageSourceConverter}}" />
+                                                <TextBlock Text="{Binding 角色任务完成状态[4].Handle}" />
+                                                <TextBlock>
+                                                    <Run Text="角色名:" />
+                                                    <Run Text="{Binding 角色任务完成状态[4].Name}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="活跃值:" />
+                                                    <Run Text="{Binding 角色任务完成状态[4].HYZ}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="金币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[4].GoldCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="银币:" />
+                                                    <Run Text="{Binding 角色任务完成状态[4].SilverCoin}" />
+                                                </TextBlock>
+                                                <TextBlock>
+                                                    <Run Text="需要修理:" />
+                                                    <Run Text="{Binding 角色任务完成状态[4].Repair}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                        </ContentControl>
+                                    </CheckBox>
+
+                                    <DataGrid
+                                        Width="158"
+                                        Height="130"
+                                        HorizontalAlignment="Left"
+                                        AutoGenerateColumns="False"
+                                        Background="Transparent"
+                                        IsReadOnly="True"
+                                        ItemsSource="{Binding AllTasks}">
+                                        <DataGrid.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Click="MenuItem_Click" Header="刷新" />
+                                            </ContextMenu>
+                                        </DataGrid.ContextMenu>
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn
+                                                Width="100"
+                                                Binding="{Binding ExecuteTime}"
+                                                Header="时间" />
+                                            <DataGridTextColumn
+                                                Width="auto"
+                                                Binding="{Binding Name}"
+                                                Header="名称" />
+
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                </UniformGrid>
+
+                            </StackPanel>
+
+                            <Grid
+                                Name="SetStackPanel"
+                                Grid.Column="1"
+                                Margin="66"
+                                Background="White"
+                                Visibility="Collapsed">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Row="0" Grid.Column="0">
+                                    <CheckBox
+                                        Margin="5"
+                                        Checked="CheckBox_Checked_2"
+                                        Content="GPU识别"
+                                        IsChecked="{Binding OpenGPU}" />
+
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="帮派分红"
+                                        IsChecked="{Binding BP分红}"
+                                        Visibility="Collapsed" />
+
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="高级押镖"
+                                        IsChecked="{Binding GJ押镖}" />
+
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="轻享服"
+                                        IsChecked="{Binding IsQXF}" />
+
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="三副本2完全"
+                                        IsChecked="{Binding ThreeReplicaTwoComplete}" />
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="自动修理"
+                                        IsChecked="{Binding AutoRepair}" />
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="满活跃自动关机"
+                                        IsChecked="{Binding AutoShutdownWhenAllActive}" />
+                                    <CheckBox
+                                        Name="SVN"
+                                        Margin="5"
+                                        Content="SVN自启"
+                                        IsChecked="{Binding OpenAUTOSVN}"
+                                        Visibility="Collapsed" />
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="一个账号登录"
+                                        IsChecked="{Binding IsAccountLogin}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock
+                                            Margin="5,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Text="鼠标同步间隔:" />
+                                        <TextBox
+                                            Width="60"
+                                            Margin="5"
+                                            materialDesign:HintAssist.HelperTextFontSize="16"
+                                            materialDesign:HintAssist.Hint="5"
+                                            Text="{Binding MouseSyncDelay}" />
+                                        <TextBlock
+                                            Margin="0,0,5,0"
+                                            VerticalAlignment="Center"
+                                            Text="秒" />
+                                    </StackPanel>
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="随机等待5-10分钟"
+                                        IsChecked="{Binding RandomWaitEnabled}" />
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="完成检测复核活跃值"
+                                        IsChecked="{Binding 复核活跃值}" />
+                                    <CheckBox
+                                        Margin="5"
+                                        Content="后台点击(不占用鼠标,灰度)"
+                                        ToolTip="开启后自动化点击改用消息投递到目标窗口，不占用真实鼠标；请先灰度验证兼容性"
+                                        IsChecked="{Binding BackstageClick}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="0" Grid.Column="1">
+                                    <TextBox
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="大区"
+                                        Text="{Binding Region}" />
+
+                                    <TextBox
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="发送邮箱"
+                                        Text="{Binding fromEmail}" />
+                                    <TextBox
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="邮箱授权码"
+                                        Text="{Binding fromEmailKey}" />
+                                    <TextBox
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="DeepSeek API Key"
+                                        Text="{Binding DeepSeekApiKey}" />
+                                    <TextBox
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="DeepSeek BaseUrl"
+                                        Text="{Binding DeepSeekBaseUrl}" />
+                                    <TextBox
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="接受邮箱"
+                                        Text="{Binding ToEmail}" />
+                                    <TextBox
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="2Box路径"
+                                        Text="{Binding TwoBoxPath}" />
+                                    <DatePicker
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="新手试炼开始日期"
+                                        SelectedDate="{Binding NewbieTrialStartDate}" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    Grid.Row="1"
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="2">
+                                    <Label
+                                        HorizontalAlignment="Center"
+                                        Content="——账号密码——"
+                                        FontSize="16" />
+                                    <Label HorizontalAlignment="Center" Content="只有轻享服才需要设置" />
+                                    <DataGrid
+                                        x:Name="userData"
+                                        Height="auto"
+                                        Margin="10"
+                                        HorizontalAlignment="Center"
+                                        AutoGenerateColumns="False"
+                                        IsReadOnly="True"
+                                        ItemsSource="{Binding ALLUsers}"
+                                        SelectionChanged="userData_SelectionChanged">
+
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn
+                                                Width="*"
+                                                Binding="{Binding Name}"
+                                                Header="账号" />
+                                            <DataGridTextColumn
+                                                Width="*"
+                                                Binding="{Binding Password}"
+                                                Header="密码" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <Button
+                                        Margin="5"
+                                        Click="Button_Click_11"
+                                        Content="删除" />
+                                    <TextBox
+                                        Name="AddName"
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="账号" />
+                                    <TextBox
+                                        Name="AddPassword"
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="密码" />
+                                    <Button
+                                        Margin="4"
+                                        Click="Button_Click_10"
+                                        Content="添加" />
+
+                                    <Button
+                                        Margin="4"
+                                        HorizontalAlignment="Center"
+                                        Click="Button_Click_9"
+                                        Content="关闭并保存"
+                                        Style="{StaticResource MaterialDesignFlatButton}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel
+                                Grid.Column="2"
+                                Width="138"
+                                Margin="0,80,0,0"
+                                AutomationProperties.IsColumnHeader="True">
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                    <StackPanel />
+                                    <StackPanel Background="White" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Background="White">
+                                    <Button
+                                        Margin="5"
+                                        Click="Button_Click_3"
+                                        Content="保存" />
+                                    <Button
+                                        Margin="5"
+                                        Click="Button_Click_4"
+                                        Content="加载" />
+
+                                    <Button
+                                        Name="DSbtn"
+                                        Margin="5"
+                                        Click="Button_Click_5"
+                                        Content="定时" />
+                                    <materialDesign:TimePicker Margin="10" SelectedTime="{Binding Timing}" />
+
+
+                                    <ComboBox
+                                        Margin="10"
+                                        materialDesign:HintAssist.HelperTextFontSize="16"
+                                        materialDesign:HintAssist.Hint="全部任务"
+                                        FontSize="16"
+                                        ItemsSource="{Binding AllTaskQueueName}"
+                                        SelectedIndex="{Binding SelectAddTaskQueueName}" />
+                                    <Button
+                                        Margin="5"
+                                        Click="MenuItem_Click_3"
+                                        Content="置顶添加" />
+                                    <Button
+                                        Margin="5"
+                                        Click="MenuItem_Click_4"
+                                        Content="末尾添加" />
+                                    <Button
+                                        Margin="5"
+                                        Click="MenuItem_Click_5"
+                                        Content="上方插入" />
+                                    <Button
+                                        Margin="5"
+                                        Click="MenuItem_Click_6"
+                                        Content="删除" />
+                                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+
+                                        <Button
+                                            Margin="5"
+                                            Click="Button_Click_7"
+                                            Content="开启" />
+                                        <Button
+                                            Margin="5"
+                                            Click="Button_Click_8"
+                                            Content="捉鬼"
+                                            Visibility="Collapsed" />
+                                        <Button
+                                            Margin="5"
+                                            Click="Button_Click_9"
+                                            Content="设置" />
+                                    </StackPanel>
+
+                                    <DataGrid
+                                        Name="QueueDataGrid"
+                                        Width="138"
+                                        Height="auto"
+                                        MaxHeight="510"
+                                        HorizontalAlignment="Left"
+                                        AutoGenerateColumns="False"
+                                        CanUserSortColumns="False"
+                                        IsReadOnly="True"
+                                        ItemsSource="{Binding AllTaskQueue}">
+                                        <DataGrid.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Click="MenuItem_Click_3" Header="置顶添加" />
+                                                <MenuItem Click="MenuItem_Click_4" Header="末尾添加" />
+                                                <MenuItem Click="MenuItem_Click_5" Header="上方插入" />
+                                                <MenuItem Click="MenuItem_Click_6" Header="删除" />
+                                            </ContextMenu>
+                                        </DataGrid.ContextMenu>
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn
+                                                Width="auto"
+                                                Binding="{Binding Name}"
+                                                Header="名称" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                </StackPanel>
+
+                            </StackPanel>
+
+                        </Grid>
+
+                    </ScrollViewer>
+
+                    <StackPanel
+                        Margin="0,5,120,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Orientation="Horizontal">
+
+                        <Button
+                            Margin="10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="Button_Click_2"
+                            Content="检测"
+                            Visibility="Collapsed" />
+
+                        <Button
+                            Name="startbtn"
+                            Margin="1,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="StartButton_Click"
+                            Content="开始"
+                            IsEnabled="{Binding startbtnIsEnabled}" />
+                        <Button
+                            Name="MouseSyncBtn"
+                            Margin="1,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="MouseSyncBtn_Click"
+                            Content="同步" />
+
+
+                        <Button
+                            Name="Screenbtn"
+                            Margin="1,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="ScreenButton_Click"
+                            Content="截图" />
+                        <Button
+                            Name="Clearbtn"
+                            Margin="1,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="ClearButton_Click"
+                            Content="清除" />
+                        <Button
+                            x:Name="TestRunbtn"
+                            Margin="1,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="Button_Click1"
+                            Content="cs" />
+                        <Button
+                            Name="ShowHideBtn"
+                            Margin="1,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="Button_Click"
+                            Content="显示" />
+                        <Button
+                            Name="HY"
+                            Margin="1,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="Button_Click_1"
+                            Content="还原" />
+                        <Button
+                            x:Name="PLBtn"
+                            Margin="1,10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="Button_Click_6"
+                            Content="排列" />
+
+
+                        <!--<Button
+                            Margin="10"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Click="AgentButton_Click"
+                            Content="Agent" />-->
+                    </StackPanel>
+                    <Canvas x:Name="MianCanvas" />
+                </Grid>
+            </Grid>
+
+        </materialDesign:DrawerHost>
+    </Grid>
+</Window>

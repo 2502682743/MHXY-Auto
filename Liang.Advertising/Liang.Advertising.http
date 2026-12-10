@@ -1,0 +1,11 @@
+@Liang.Advertising_HostAddress = http://localhost:5556
+
+GET {{Liang.Advertising_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+GET {{Liang.Advertising_HostAddress}}/GetVersionInfo?text=WebCilke
+Accept: application/json
+
+###

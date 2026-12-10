@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<!-- 明确指定 .NET 8 目标框架 -->
+		<TargetFramework>net8.0</TargetFramework>
+		<RuntimeIdentifiers>win-x64;linux-x64;linux-arm64</RuntimeIdentifiers>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<Platforms>AnyCPU;x64</Platforms>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+		<PackageReference Include="System.Management" Version="9.0.5" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Liang.Model\Liang.ConfigIni\Liang.ConfigIni.csproj" />
+		<ProjectReference Include="..\Liang.Model\Liang.Model\Liang.Model.csproj" />
+		<ProjectReference Include="..\Liang.Model\PaddleOCRSharp\PaddleOCRSharp.csproj" />
+		<ProjectReference Include="..\YOLO\YOLO.csproj" />
+	</ItemGroup>
+
+</Project>

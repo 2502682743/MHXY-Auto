@@ -1,0 +1,162 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net8.0-windows</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UseWPF>true</UseWPF>
+		<PlatformTarget>AnyCPU</PlatformTarget>
+		<Platforms>AnyCPU;x64</Platforms>
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+		<ApplicationIcon>Logo.ico</ApplicationIcon>
+	</PropertyGroup>
+
+	<ItemGroup>
+	  <Content Include="Logo.ico" />
+	  <None Update="活动任务配置.json">
+		  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </None>
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="InputSimulator" Version="1.0.4" />
+		<PackageReference Include="MaterialDesignColors" Version="5.3.0" />
+		<PackageReference Include="MaterialDesignThemes" Version="5.3.0" />
+		<PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.3" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.3" />
+		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3856.49" />
+		<PackageReference Include="MySql.Data" Version="9.6.0" />
+		<PackageReference Include="Paddle.Runtime.win_x64" Version="2.6.1.1" />
+		<PackageReference Include="SharpSvn" Version="1.14005.390" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Liang.Common.Win\Liang.Common.Win.csproj" />
+		<ProjectReference Include="..\..\Liang.Controller\Liang.Controller.csproj" />
+		<ProjectReference Include="..\..\Liang.IAbstraction\Liang.IAbstraction.csproj" />
+		<ProjectReference Include="..\AiAgent\AiAgent.csproj" />
+		<ProjectReference Include="..\DeepSeekService\DeepSeekService.csproj" />
+		<ProjectReference Include="..\Liang.Common.Min\Liang.Common.Min.csproj" />
+		<ProjectReference Include="..\Liang.ConfigIni\Liang.ConfigIni.csproj" />
+		<ProjectReference Include="..\Liang.Login\Liang.Login.csproj" />
+		<ProjectReference Include="..\Liang.MHSY.Controller\Liang.MHSY.Controller.csproj" />
+		<ProjectReference Include="..\Liang.Model\Liang.Model.csproj" />
+		<ProjectReference Include="..\Liang.NotificationLib\Liang.NotificationLib.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="ONNX\best.onnx">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="PaddleOCR.dll">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_PP-OCRv4_det_infer\inference.pdiparams">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_PP-OCRv4_det_infer\inference.pdiparams.info">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_PP-OCRv4_det_infer\inference.pdmodel">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_PP-OCRv4_rec_infer\inference.pdiparams">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_PP-OCRv4_rec_infer\inference.pdiparams.info">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_PP-OCRv4_rec_infer\inference.pdmodel">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_ppocr_mobile_v2.0_cls_infer\inference.pdiparams">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_ppocr_mobile_v2.0_cls_infer\inference.pdiparams.info">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_ppocr_mobile_v2.0_cls_infer\inference.pdmodel">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_ppstructure_mobile_v2.0_SLANet_infer\inference.pdiparams">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_ppstructure_mobile_v2.0_SLANet_infer\inference.pdiparams.info">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ch_ppstructure_mobile_v2.0_SLANet_infer\inference.pdmodel">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\layout_publaynet_dict.txt">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\PaddleOCR.config.json">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\PaddleOCRStructure.config.json">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\picodet_lcnet_x1_0_fgd_layout_infer\infer_cfg.yml">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\picodet_lcnet_x1_0_fgd_layout_infer\model.pdiparams">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\picodet_lcnet_x1_0_fgd_layout_infer\model.pdiparams.info">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\picodet_lcnet_x1_0_fgd_layout_infer\model.pdmodel">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\ppocr_keys.txt">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+		<None Update="PaddleOCRLib\inference\table_structure_dict_ch.txt">
+			<PackagePath>build\PaddleOCRLib</PackagePath>
+			<PackageCopyToOutput>true</PackageCopyToOutput>
+			<Pack>true</Pack>
+		</None>
+	</ItemGroup>
+
+</Project>
