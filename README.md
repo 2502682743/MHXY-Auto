@@ -151,8 +151,8 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
 1. **MySQL** 实例：改 `Liang.Advertising/appsettings.json` 的 `DefaultConnection`（开源副本默认是 `127.0.0.1 / root / CHANGE_ME`，须换成自己的账号密码）。**库和数据表由服务端启动时自动创建，不需要手动执行建库 SQL。**
 2. **PaddleOCR 模型** — 从 [PaddleOCR 官方](https://github.com/PaddlePaddle/PaddleOCR) 下载 `ch_PP-OCRv4_det_infer`、`ch_PP-OCRv4_rec_infer`、`ch_ppocr_mobile_v2.0_cls_infer`，放到
    `Liang.Model/Liang.MHSY/PaddleOCRLib/inference/` 下（同名目录）
-3. **YOLO 模型** — 使用自己的游戏截图训练，导出 `best.onnx` 放到
-   `Liang.Model/Liang.MHSY/ONNX/best.onnx`（模型与训练数据不随仓库分发）
+3. **YOLO 模型** — 直接下载 [Release v1.1.0](https://github.com/2502682743/MHXY-Auto/releases/tag/v1.1.0) 附件里的 `best.onnx`，放到
+   `Liang.Model/Liang.MHSY/ONNX/best.onnx` 即可开箱使用；如需适配自己的区服 / 分辨率，也可用自己的游戏截图重新训练后替换同名文件（模型不进 git 仓库，只随 Release 分发）
 
 ### 端口与地址（三处必须一致）
 
@@ -201,6 +201,6 @@ npm install && npm run dev
 
 ## 免责声明
 
-本项目仅用于自动化与计算机视觉技术的学习与研究，与游戏官方无任何关联。请自行确认使用行为符合游戏用户协议及所在地法律法规，作者不对使用后果负责。项目不分发任何游戏美术资源、模型或客户端文件。
+本项目仅用于自动化与计算机视觉技术的学习与研究，与游戏官方无任何关联。请自行确认使用行为符合游戏用户协议及所在地法律法规，作者不对使用后果负责。项目不分发任何游戏官方美术资源或客户端文件；Release 中附带的是作者自行训练的 YOLO 识别权重（`best.onnx`），仅用于图像检测演示，不含游戏官方素材。
 
-This project is intended solely for study and research in automation and computer vision. It is not affiliated with the game's official operators. You are responsible for ensuring your use complies with the game's terms of service and applicable laws. No game assets, models or client files are distributed here.
+This project is intended solely for study and research in automation and computer vision. It is not affiliated with the game's official operators. You are responsible for ensuring your use complies with the game's terms of service and applicable laws. No official game assets or client files are distributed; the YOLO recognition weight (`best.onnx`) attached in the Release is self-trained by the author for image-detection demonstration and contains no official game material.
