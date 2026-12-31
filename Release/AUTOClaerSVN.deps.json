@@ -1,0 +1,84 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "AUTOClaerSVN/1.0.0": {
+        "dependencies": {
+          "Liang.ConfigIni": "1.0.0",
+          "SharpSvn": "1.14005.366"
+        },
+        "runtime": {
+          "AUTOClaerSVN.dll": {}
+        }
+      },
+      "SharpSvn/1.14005.366": {
+        "runtimeTargets": {
+          "runtimes/win-arm64/lib/net6.0/Ijwhost.dll": {
+            "rid": "win-arm64",
+            "assetType": "runtime",
+            "fileVersion": "6.0.3624.51421"
+          },
+          "runtimes/win-arm64/lib/net6.0/SharpSvn.dll": {
+            "rid": "win-arm64",
+            "assetType": "runtime",
+            "assemblyVersion": "1.14005.366.0",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x64/lib/net6.0/Ijwhost.dll": {
+            "rid": "win-x64",
+            "assetType": "runtime",
+            "fileVersion": "6.0.3624.51421"
+          },
+          "runtimes/win-x64/lib/net6.0/SharpSvn.dll": {
+            "rid": "win-x64",
+            "assetType": "runtime",
+            "assemblyVersion": "1.14005.366.0",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x86/lib/net6.0/Ijwhost.dll": {
+            "rid": "win-x86",
+            "assetType": "runtime",
+            "fileVersion": "6.0.3624.51421"
+          },
+          "runtimes/win-x86/lib/net6.0/SharpSvn.dll": {
+            "rid": "win-x86",
+            "assetType": "runtime",
+            "assemblyVersion": "1.14005.366.0",
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "Liang.ConfigIni/1.0.0": {
+        "runtime": {
+          "Liang.ConfigIni.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "AUTOClaerSVN/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SharpSvn/1.14005.366": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-NpPzktEalEeOVfurKcRVIPaOHicP31LHIArdrffYXTfZiNqBprbLTaVo1+dHuZwmAjvJoDXUQb0qlHs9U7DErQ==",
+      "path": "sharpsvn/1.14005.366",
+      "hashPath": "sharpsvn.1.14005.366.nupkg.sha512"
+    },
+    "Liang.ConfigIni/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

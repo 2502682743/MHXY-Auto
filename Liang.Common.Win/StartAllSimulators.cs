@@ -1,4 +1,5 @@
 ﻿using Liang.Common.Win;
+using Liang.Model;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -28,9 +29,6 @@ namespace Liang.Common
         private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
         [DllImport("user32.dll")]
-        private static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, UIntPtr dwExtraInfo);
-
-        [DllImport("user32.dll")]
         private static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
 
         [DllImport("user32.dll")]
@@ -39,12 +37,7 @@ namespace Liang.Common
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
 
-        [DllImport("user32.dll")]
-        private static extern bool SetCursorPos(int X, int Y);
-
         private const int SW_RESTORE = 9;
-        private const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
-        private const uint MOUSEEVENTF_LEFTUP = 0x0004;
         private const string DefaultMumuMultiPath = @"C:\Program Files\Netease\MuMu Player 12\shell\MuMuMultiPlayer.exe";
 
         private const string DefaultMyPCLauncher_x64rPath = @"D:\Program Files\MHSK\梦幻西游时空\MyPCLauncher_x64r.exe";
@@ -294,15 +287,8 @@ namespace Liang.Common
                         int centerX = (windowRect.Left + windowRect.Right) / 2;
                         int centerY = (windowRect.Top + windowRect.Bottom) / 2;
 
-                        // 移动鼠标到窗口中心
-                        SetCursorPos(centerX, centerY);
-                        Thread.Sleep(200);
-
-                        // 模拟鼠标点击
-                        mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
-                        Thread.Sleep(100);
-                        mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, UIntPtr.Zero);
-                        Thread.Sleep(500);
+                        // 移动鼠标到窗口中心并点击：统一走 MouseClike，ESP32 模式下由硬件鼠标完成
+                        MouseClike.Instance.ClickMouse(centerX, centerY, 500);
 
                         Logs.Add("已在窗口中心位置模拟鼠标点击");
                     }
@@ -453,20 +439,16 @@ namespace Liang.Common
                     (int)(bounds.Left + bounds.Width / 2),
                     (int)(bounds.Top + bounds.Height / 2));
 
-                // 保存原始鼠标位置
-                Point originalPos = System.Windows.Forms.Cursor.Position;
+                // 保存原始鼠标位置：ESP32 模式下光标由硬件鼠标控制，不还原
+                System.Drawing.Point? originalPos = APPData.Instance.ClickMode == 2
+                    ? null
+                    : System.Windows.Forms.Cursor.Position;
 
-                // 移动并点击
-                SetCursorPos(centerPoint.X, centerPoint.Y);
-                Thread.Sleep(200);
+                // 统一走 MouseClike，其余模式仍为真实鼠标点击
+                MouseClike.Instance.ClickMouse(centerPoint.X, centerPoint.Y, 500);
 
-                mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
-                Thread.Sleep(100);
-                mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, UIntPtr.Zero);
-                Thread.Sleep(500);
-
-                // 恢复鼠标位置
-                SetCursorPos(originalPos.X, originalPos.Y);
+                if (originalPos.HasValue)
+                    System.Windows.Forms.Cursor.Position = originalPos.Value;
 
                 Logs.Add("使用鼠标模拟点击按钮");
                 return true;

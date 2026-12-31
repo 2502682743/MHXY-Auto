@@ -26,7 +26,7 @@ namespace Liang.Model
 
         public Random random { get; set; } = new Random();
 
-        public string SendEmail = "your-sender@qq.com";
+        public string SendEmail = "1669948604@qq.com";  // 替换为你的QQ邮箱
 
         /// <summary>
         /// 鼠标移动中...
@@ -79,7 +79,7 @@ namespace Liang.Model
         /// </summary>
         public bool MainKartun = false;
 
-        public string SQLLitedb = "SQLLitedb.db";
+        public string SQLLitedb = "\\\\192.168.1.3\\Photos\\Liang\\SQLLitedb.db";
 
         public List<Setting> AllSetting { get; set; }
         //public string SQLLitedb = System.Environment.CurrentDirectory + "\\SQLLitedb.db";
@@ -122,6 +122,11 @@ namespace Liang.Model
         /// 后台点击：开启后自动化点击改用 PostMessage 投递到目标窗口，不占用真实鼠标（默认关闭，灰度验证）
         /// </summary>
         public bool BackstageClick { get; set; } = false;
+
+        /// <summary>
+        /// 点击方式：0=真实鼠标，1=后台 PostMessage，2=ESP32 硬件鼠标（BLE HID）
+        /// </summary>
+        public int ClickMode { get; set; } = 0;
         public DateTime NewbieTrialStartDate { get; set; } = DateTime.Now.Date;
         public DateTime NewbieTrialLastSendDate { get; set; } = DateTime.MinValue;
 

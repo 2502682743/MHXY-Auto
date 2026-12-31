@@ -13,6 +13,8 @@ using System.IO;
 using TaskStatus = Liang.Model.TaskStatus;
 
 var builder = WebApplication.CreateBuilder(args);
+// 本地私有配置（数据库连接串等），不纳入开源仓库
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 // 设置服务器监听地址为 0.0.0.0:5556
 builder.WebHost.UseUrls("http://0.0.0.0:5556");
 

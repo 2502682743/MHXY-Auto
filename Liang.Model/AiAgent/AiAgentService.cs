@@ -36,7 +36,7 @@ namespace Liang.Model.AiAgent
          : Liang.Model.APPData.Instance.DeepSeekBaseUrl;
 
         private string apiKey = string.IsNullOrWhiteSpace(Liang.Model.APPData.Instance.DeepSeekApiKey)
-             ? "sk-REPLACE_WITH_YOUR_KEY"
+             ? string.Empty
              : Liang.Model.APPData.Instance.DeepSeekApiKey;
 
         private Kernel _kernel;
@@ -68,7 +68,6 @@ namespace Liang.Model.AiAgent
                     //modelId: "qwen2.5:14b-instruct",
                     apiKey: apiKey,
                     endpoint: new Uri(BaseUrl),
-                    //endpoint: new Uri(BaseUrl"http://127.0.0.1:11434/v1"),
                     httpClient: httpClient
             );
 

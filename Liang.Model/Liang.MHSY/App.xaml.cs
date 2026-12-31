@@ -5,6 +5,8 @@ using Liang.Login;
 using Liang.NotificationLib;
 using Liang.Common.Win.Helpers;
 using Liang.Common.Win;
+using Liang.Common.Win.Esp32;
+using Liang.Esp32.Ble;
 using Microsoft.Extensions.DependencyInjection;
 using System.Configuration;
 using System.Data;
@@ -30,9 +32,15 @@ namespace Liang.MHSY
         private static bool _isDisposed;
 
         ILiangLog liangLog = new LiangLogController();
+        private static Esp32BleMouseDriver? _esp32Driver;
 
         public App()
         {
+            // ESP32 硬件鼠标驱动按需连接，不在启动时枚举蓝牙设备
+            _esp32Driver = new Esp32BleMouseDriver();
+            Esp32MouseDriverProvider.Driver = _esp32Driver;
+            Esp32MouseDriverProvider.Mover = new Esp32MouseMover();
+
             // 1. 检测并设置屏幕分辨率为1920*1080
             ScreenHelper.DetectAndSetScreenResolution();
 
@@ -169,6 +177,9 @@ namespace Liang.MHSY
 
         protected override void OnExit(ExitEventArgs e)
         {
+            _esp32Driver?.Dispose();
+            Esp32MouseDriverProvider.Driver = null;
+            Esp32MouseDriverProvider.Mover = null;
             _mutex.ReleaseMutex();
             base.OnExit(e);
         }

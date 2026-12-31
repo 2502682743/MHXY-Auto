@@ -25,7 +25,7 @@ namespace DeepSeekService
 
             // 从全局应用数据中获取 API Key
             var apiKey = string.IsNullOrWhiteSpace(Liang.Model.APPData.Instance.DeepSeekApiKey) 
-                ? "sk-REPLACE_WITH_YOUR_KEY" 
+                ? string.Empty 
                 : Liang.Model.APPData.Instance.DeepSeekApiKey;
 
             var service = new SCNetDeepSeekService(apiKey);
@@ -81,7 +81,7 @@ namespace DeepSeekService
         }
 
         private string BaseUrl => string.IsNullOrWhiteSpace(Liang.Model.APPData.Instance.DeepSeekBaseUrl) 
-            ? "http://127.0.0.1:11434/v1"
+            ? "https://api.deepseek.com/v1"
             : Liang.Model.APPData.Instance.DeepSeekBaseUrl;
         private readonly string _apiKey;
         private readonly HttpClient _httpClient;

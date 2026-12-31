@@ -533,11 +533,15 @@
                                         Margin="5"
                                         Content="完成检测复核活跃值"
                                         IsChecked="{Binding 复核活跃值}" />
-                                    <CheckBox
+                                    <ComboBox
                                         Margin="5"
-                                        Content="后台点击(不占用鼠标,灰度)"
-                                        ToolTip="开启后自动化点击改用消息投递到目标窗口，不占用真实鼠标；请先灰度验证兼容性"
-                                        IsChecked="{Binding BackstageClick}" />
+                                        FontSize="14"
+                                        SelectedIndex="{Binding ClickMode}"
+                                        ToolTip="选择自动化点击方式：真实鼠标 / 后台消息投递 / ESP32 硬件鼠标">
+                                        <ComboBoxItem Content="点击:模拟鼠标" />
+                                        <ComboBoxItem Content="点击:消息注入" />
+                                        <ComboBoxItem Content="点击:硬件驱动（防封,需自费）" />
+                                    </ComboBox>
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="0" Grid.Column="1">

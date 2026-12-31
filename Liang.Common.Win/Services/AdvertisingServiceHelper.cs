@@ -17,8 +17,8 @@ namespace Liang.Common.Win;
 /// </summary>
 public class AdvertisingServiceHelper : IDisposable
 {
-    private readonly string _apiBaseUrl = "http://127.0.0.1:5556/";
-    private readonly string _hubUrl = "http://127.0.0.1:5556/chatHub";
+    private readonly string _apiBaseUrl = "http://lcoder.fun:5556/";
+    private readonly string _hubUrl = "http://lcoder.fun:5556/chatHub";
     //private readonly string _apiBaseUrl = "http://localhost:5556/";
     //private readonly string _hubUrl = "http://localhost:5556/chatHub";
     private HubConnection? _hubConnection;

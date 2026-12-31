@@ -289,6 +289,26 @@ namespace Liang.MHSY.Controller
             }
         }
 
+        int _ClickMode = 0;
+
+        /// <summary>
+        /// 点击方式：0=真实鼠标，1=后台 PostMessage，2=ESP32 硬件鼠标（BLE HID）
+        /// </summary>
+        public int ClickMode
+        {
+            get { return _ClickMode; }
+            set
+            {
+                _ClickMode = value;
+                APPData.Instance.ClickMode = value;
+                _BackstageClick = value == 1;
+                APPData.Instance.BackstageClick = _BackstageClick;
+                this.liangConfigIni.Save(IniType.SysParam, EmSysParam.ClickMode.ToString(), value.ToString());
+                OnPropertyChanged(nameof(ClickMode));
+                OnPropertyChanged(nameof(BackstageClick));
+            }
+        }
+
         bool _MouseSync = false;
 
         public bool MouseSync
@@ -1066,10 +1086,13 @@ namespace Liang.MHSY.Controller
 
             // 后台点击：未配置过时默认关闭（灰度验证）
             var backstageClickVal = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.BackstageClick.ToString()).value;
-            if (string.IsNullOrWhiteSpace(backstageClickVal))
-                BackstageClick = false;
-            else
-                BackstageClick = backstageClickVal == "1" || (bool.TryParse(backstageClickVal, out bool 后台开关) && 后台开关);
+            bool legacyBackstage = !string.IsNullOrWhiteSpace(backstageClickVal)
+                && (backstageClickVal == "1" || (bool.TryParse(backstageClickVal, out bool 后台开关) && 后台开关));
+            // 点击方式：未配置过时按旧后台点击开关折算，保证老配置兼容
+            var clickModeVal = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.ClickMode.ToString()).value;
+            ClickMode = int.TryParse(clickModeVal, out int clickMode) && clickMode is >= 0 and <= 2
+                ? clickMode
+                : (legacyBackstage ? 1 : 0);
 
             // 活跃值复核：未配置过时默认开启
             var 复核活跃值Val = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.复核活跃值.ToString()).value;

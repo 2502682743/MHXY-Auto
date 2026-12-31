@@ -57,6 +57,14 @@ namespace Liang.ConfigIni
         NewbieTrialLastSendDate,
         AutoShutdownWhenAllActive,
         复核活跃值,
-        BackstageClick
+        BackstageClick,
+        ClickMode,
+        MySqlServer,
+        MySqlPort,
+        MySqlDatabase,
+        MySqlUser,
+        MySqlPassword,
+        svnUser,
+        svnPassword
     }
 }

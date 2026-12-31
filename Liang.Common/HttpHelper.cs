@@ -11,7 +11,7 @@ namespace Liang.Common
     public static class HttpHelper
     {
         //static readonly string API_URL = "http://localhost:5556/";
-        static readonly string API_URL = "http://127.0.0.1:5556/";
+        static readonly string API_URL = "http://lcoder.fun:5556/";
 
         private static readonly HttpClient _httpClient = new HttpClient();
 

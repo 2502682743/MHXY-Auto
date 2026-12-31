@@ -1,4 +1,4 @@
- const BASE_URL = 'http://127.0.0.1:5556';
+ const BASE_URL = 'http://YOUR_SERVER:5556'; // 部署时改为自己的服务端地址
 //const BASE_URL = 'http://localhost:5556';
 
 const request = (options) => {

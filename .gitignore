@@ -31,3 +31,6 @@ appsettings.Production.json
 .workbuddy/
 .DS_Store
 Thumbs.db
+
+# 本地目录，不纳入仓库
+Liang.LibSources/

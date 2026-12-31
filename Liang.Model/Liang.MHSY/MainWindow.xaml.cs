@@ -584,7 +584,7 @@ namespace Liang.MHSY
             APPWinData.Instance.Canvas = this.MianCanvas;
 
             // 创建客户端实例（通常放在DI容器中）
-            //YoloShiBie.Instance.YoloShiBieWebInit("http://127.0.0.1:5557", TimeSpan.FromSeconds(30));
+            //YoloShiBie.Instance.YoloShiBieWebInit("http://192.168.10.254:5557", TimeSpan.FromSeconds(30));
             if (model.OpenGPU)
                 yolo = new BW_yolo(Path.Combine(SysSeting.Instance.模型路径, SysSeting.Instance.模型名), SysSeting.Instance.版本号, SysSeting.Instance.显卡索引, true);
             else
@@ -748,11 +748,11 @@ namespace Liang.MHSY
                     }
                 }
 
-                string mysqlServer = "127.0.0.1";
-                string mysqlPort = "3306";
-                string mysqlDatabase = "QuestionMH";
-                string mysqlUser = "Liang"; // 替换为实际用户名
-                string mysqlPassword = "CHANGE_ME"; // 替换为实际密码
+                string mysqlServer = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlServer.ToString()).value;
+                string mysqlPort = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlPort.ToString(), "3306").value;
+                string mysqlDatabase = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlDatabase.ToString()).value;
+                string mysqlUser = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlUser.ToString()).value;
+                string mysqlPassword = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlPassword.ToString()).value;
                 var mysqlHelper = ($"Server={mysqlServer};Port={mysqlPort};Database={mysqlDatabase};Uid={mysqlUser};Pwd={mysqlPassword};");
 
                 if (!liangSQLiteHelper.MySQLConnectionTest(mysqlHelper))

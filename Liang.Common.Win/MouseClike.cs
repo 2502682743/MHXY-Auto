@@ -1,4 +1,5 @@
 using Liang.Model;
+using Liang.Common.Win.Esp32;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -77,8 +78,6 @@ namespace Liang.Common.Win
             if (APPData.Instance.MouseMoveing)
                 return;
 
-            APPData.Instance.MouseMoveing = true;
-
             System.Drawing.Rectangle 矩形 = new System.Drawing.Rectangle((int)基本数据[0], (int)基本数据[1], (int)基本数据[2], (int)基本数据[3]);
 
             int centerX = 矩形.X + (矩形.Width / 2);
@@ -97,6 +96,14 @@ namespace Liang.Common.Win
                 centerY = 矩形.Y + (矩形.Height / 2);
             }
 
+            // ESP32 硬件鼠标：识别框坐标统一走 ClickMouse(int,int) 的闭环相对位移分支
+            if (APPData.Instance.ClickMode == 2)
+            {
+                ClickMouse(centerX, centerY, SleepTime);
+                return;
+            }
+
+            APPData.Instance.MouseMoveing = true;
             System.Drawing.Point 中心点 = new System.Drawing.Point(centerX, centerY);
             记录目标点(centerX, centerY);
 
@@ -139,6 +146,13 @@ namespace Liang.Common.Win
 
             System.Drawing.Point 中心点 = new System.Drawing.Point(x, y);
             记录目标点(x, y);
+
+            // ESP32 硬件鼠标：完整替代系统鼠标输入，失败不静默回退真实鼠标
+            if (APPData.Instance.ClickMode == 2)
+            {
+                TryEsp32Click(x, y, SleepTime, type, CanClick);
+                return;
+            }
 
             // 后台点击：CanClick=false 仅用于给滚轮定位，投递模式下记录坐标即可，无需移动光标
             if (TryGet后台窗口(out IntPtr hWnd))
@@ -193,6 +207,13 @@ namespace Liang.Common.Win
 
         public void WHEELMouse(bool isUp, int count = 1)
         {
+            // ESP32 硬件鼠标滚轮：不回退系统鼠标
+            if (APPData.Instance.ClickMode == 2)
+            {
+                TryEsp32Wheel(isUp, count);
+                return;
+            }
+
             // 后台滚轮：投递到目标窗口的最近点击位置；delta 正为上滚、负为下滚
             if (TryGet后台窗口(out IntPtr hWnd) && TryGet滚轮点(hWnd, out int wx, out int wy))
             {
@@ -264,6 +285,12 @@ namespace Liang.Common.Win
 
             if (path.Count == 0) return;
 
+            if (APPData.Instance.ClickMode == 2)
+            {
+                TryEsp32Slide(path, () => delayPerPoint);
+                return;
+            }
+
             // 后台滑动：全程投递到目标窗口；成功则不移动真实光标
             if (Try后台滑动(path, () => delayPerPoint))
                 return;
@@ -314,6 +341,11 @@ namespace Liang.Common.Win
 
             // 后台滑动：全程投递到目标窗口；成功则不移动真实光标
             Random rand = new Random();
+            if (APPData.Instance.ClickMode == 2)
+            {
+                TryEsp32Slide(path, () => rand.Next(minDelay, maxDelay + 1));
+                return;
+            }
             if (Try后台滑动(path, () => rand.Next(minDelay, maxDelay + 1)))
                 return;
 
@@ -343,6 +375,12 @@ namespace Liang.Common.Win
                 return;
 
             APPData.Instance.MouseMoveing = true;
+
+            if (APPData.Instance.ClickMode == 2)
+            {
+                TryEsp32Click(x, y, SleepTime, 0, true);
+                return;
+            }
 
             System.Drawing.Point currentPos = System.Windows.Forms.Cursor.Position;
 
@@ -636,6 +674,52 @@ namespace Liang.Common.Win
             uint absY = (uint)((y * 65535) / screenHeight);
 
             mouse_event((uint)flags, absX, absY, data, extraInfo);
+        }
+
+        #endregion
+
+        #region ESP32 硬件鼠标（BLE HID）
+
+        // ESP32 点击/拖拽/滚轮与轨迹规划实现在 Liang.Esp32.Ble 库中，经 IEsp32MouseMover 注入
+        private static bool TryEsp32Click(int x, int y, int SleepTime, int type, bool CanClick)
+        {
+            var mover = Esp32MouseDriverProvider.Mover;
+            if (mover is null)
+            {
+                Log后台点击异常("ESP32未注入", "点击方式=ESP32，但未注册硬件驱动，本次点击已跳过");
+                return false;
+            }
+            try
+            {
+                mover.Click(x, y, SleepTime, type, CanClick);
+                return true;
+            }
+            finally
+            {
+                APPData.Instance.MouseMoveing = false;
+            }
+        }
+
+        private static void TryEsp32Slide(List<Point> path, Func<int> delay)
+        {
+            var mover = Esp32MouseDriverProvider.Mover;
+            if (mover is null)
+            {
+                Log后台点击异常("ESP32未注入", "点击方式=ESP32，但未注册硬件驱动，本次滑动已跳过");
+                return;
+            }
+            mover.Slide(path, delay);
+        }
+
+        private static void TryEsp32Wheel(bool isUp, int count)
+        {
+            var mover = Esp32MouseDriverProvider.Mover;
+            if (mover is null)
+            {
+                Log后台点击异常("ESP32未注入", "点击方式=ESP32，但未注册硬件驱动，本次滚轮已跳过");
+                return;
+            }
+            mover.Wheel(isUp, count);
         }
 
         #endregion

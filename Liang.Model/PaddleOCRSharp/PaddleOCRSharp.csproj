@@ -56,7 +56,7 @@
   
   
   <ItemGroup>
-		 <None Include="$(MSBuildThisFileDirectory)PaddleOCRLib\**">
+		 <None Include="$(SolutionDir)PaddleOCRSharp\PaddleOCRLib\**">
 			<Pack>true</Pack>
 			<PackageCopyToOutput>true</PackageCopyToOutput>
 			<PackagePath>build\PaddleOCRLib</PackagePath>
@@ -65,7 +65,7 @@
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>
     </None>
-		<None Include="$(MSBuildThisFileDirectory)PaddleOCRSharp.targets">
+		<None Include="$(SolutionDir)PaddleOCRSharp\PaddleOCRSharp.targets">
 			<Pack>true</Pack>
 			<PackageCopyToOutput>true</PackageCopyToOutput>
 			<PackagePath>build</PackagePath>

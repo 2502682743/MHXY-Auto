@@ -141,8 +141,13 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
 | `Liang.Common` / `Liang.Controller` / `Liang.IAbstraction` | 服务端公共库与任务控制抽象 |
 | `YOLO` | YOLO 推理封装（ONNX Runtime） |
 | `Liang.Model/*` | 模型层、配置、OCR 封装、登录、通知等子模块 |
+| `Lib` | 外部引用二进制目录：包含新增的 ESP32 真实硬件鼠标组件与第三方 DLL |
 
 目录层级不要调整：项目间使用 `..\..\` 相对路径互相引用，扁平化会导致编译失败。
+
+## ESP32 真实硬件鼠标
+
+`Lib/Liang.Esp32.Ble.dll` 为本项目新增的 ESP32 真实硬件鼠标功能组件：通过 ESP32 设备以 BLE HID 方式接入系统，由硬件直接上报鼠标输入，支持真实的点击、拖拽与滚轮操作，并内置拟人化轨迹规划（随机速度、随机偏移与过冲），让自动操作更接近真人手感。详见 [`Lib/README.md`](Lib/README.md)。
 
 ## 快速开始
 
@@ -184,6 +189,12 @@ npm install && npm run dev
 ```
 
 主控端云打包需在 `manifest.json` 里把 `appid` 换成自己的 DCloud 应用 ID。
+
+### 免编译运行包（`Release/`）
+
+仓库根目录的 `Release/` 为 Windows 执行端（`sysGW`）的免编译运行包，可直接运行其中的 `sysGW.exe`，无需自行编译；模型已随包附带（`ONNX/`、`inference/`、`Models/`）。
+
+该目录是作者本地构建输出的副本，已剔除个人配置与密钥文件（`SysParam.ini` 及其备份、实例清单、本地数据库、日志、截图等）。首次运行请在程序界面中配置自己的服务端地址、账号与 API Key。
 
 ### 首次使用顺序
 
