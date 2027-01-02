@@ -79,8 +79,8 @@ namespace Liang.Advertising.Services
                 mailMessage.Body = errorMessage;
                 mailMessage.IsBodyHtml = false;
                 
-                // 发送邮件
-                QQMail.Instance.SendMail("1669948604@qq.com", mailMessage);
+                // 发送邮件（收件邮箱请替换为自己的地址）
+                QQMail.Instance.SendMail("your-recipient@example.com", mailMessage);
             }
             catch (Exception)
             {

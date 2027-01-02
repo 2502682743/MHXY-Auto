@@ -10,8 +10,8 @@ using Liang.Model;
 using Liang.Model.AiAgent;
 using Liang.Model.Win;
 using Liang.NotificationLib;
+using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
-using MySql.Data.MySqlClient;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using OpenCvSharp;
@@ -156,6 +156,11 @@ namespace Liang.MHSY
         public int Logline { get; private set; }
 
         public ILiangMySQLHelper LiangSQLiteHelper { get; private set; }
+
+        // 本地 SQLite 题库（QuestionMH.db，随程序输出目录）：LoadInit 检查到文件后置为 true，物品规则与答题题库恢复可用
+        private bool _dbAvailable = false;
+        private static readonly string 本地题库路径 = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "QuestionMH.db");
+        private static readonly string 本地题库连接串 = $"Data Source={本地题库路径};Mode=ReadWrite;";
 
         public ILogin LiangLogin { get; private set; }
 
@@ -748,20 +753,10 @@ namespace Liang.MHSY
                     }
                 }
 
-                string mysqlServer = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlServer.ToString()).value;
-                string mysqlPort = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlPort.ToString(), "3306").value;
-                string mysqlDatabase = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlDatabase.ToString()).value;
-                string mysqlUser = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlUser.ToString()).value;
-                string mysqlPassword = this.liangConfigIni.ReadSingle(IniType.SysParam, EmSysParam.MySqlPassword.ToString()).value;
-                var mysqlHelper = ($"Server={mysqlServer};Port={mysqlPort};Database={mysqlDatabase};Uid={mysqlUser};Pwd={mysqlPassword};");
-
-                if (!liangSQLiteHelper.MySQLConnectionTest(mysqlHelper))
-                {
-                    System.Windows.MessageBox.Show("数据库连接失败，即将关闭软件", "警告", MessageBoxButton.OK, (MessageBoxImage)MessageBoxIcon.Error);
-                    Environment.Exit(0); // 0表示正常退出，非0表示错误
-                }
-
-                APPData.Instance.AllSetting = QuerySetting();
+                // 本地 SQLite 题库（QuestionMH.db）：不再连接 MySQL，物品规则与答题题库从本地库读取
+                _dbAvailable = File.Exists(本地题库路径);
+                APPData.Instance.AllSetting = _dbAvailable ? QuerySetting() : new List<Setting>();
+                this.addlog(_dbAvailable ? "本地题库已启用：物品规则与答题题库可用" : "未找到本地题库 QuestionMH.db，物品规则与答题题库不可用");
 
                 if (!PaddleOCRHlep.IniPaddleOCR())
                 {
@@ -5306,38 +5301,65 @@ namespace Liang.MHSY
 
         public List<question_bank> QueryTopic(string topic)
         {
+            var results = new List<question_bank>();
+            if (!_dbAvailable)
+                return results;
+
             topic = ExtractQuestion(topic).Value;
 
-            // MySQL 模糊查询
-            var checkSql = "SELECT * FROM question_bank WHERE Topic LIKE @TopicPattern";
-
-            // 创建 MySQL 参数并添加通配符 %
-            var parameters = new MySqlParameter[]
+            try
             {
-                new MySqlParameter("@TopicPattern", $"%{topic}%")
-            };
-
-            List<question_bank> results = this.LiangSQLiteHelper.Query(checkSql, reader => new question_bank
+                using var connection = new SqliteConnection(本地题库连接串);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Id, Topic, Answer FROM question_bank WHERE Topic LIKE @TopicPattern";
+                command.Parameters.AddWithValue("@TopicPattern", $"%{topic}%");
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    results.Add(new question_bank
+                    {
+                        Id = reader.GetInt32(0),
+                        Topic = reader.GetString(1),
+                        Answer = reader.GetString(2),
+                    });
+                }
+            }
+            catch (SqliteException ex)
             {
-                Id = Convert.ToInt32(reader["Id"]),
-                Topic = reader["Topic"].ToString(),
-                Answer = reader["Answer"].ToString(),
-            }, parameters);
+                addlog($"本地题库查询失败：{ex.Message}");
+            }
 
             return results;
         }
 
         public List<Setting> QuerySetting()
         {
-            // MySQL 模糊查询
-            var checkSql = "SELECT * FROM Setting";
+            var results = new List<Setting>();
+            if (!_dbAvailable)
+                return results;
 
-            List<Setting> results = this.LiangSQLiteHelper.Query(checkSql, reader => new Setting
+            try
             {
-                Name = reader["Name"].ToString(),
-                Value = reader["Value"].ToString(),
-                Note = reader["Note"].ToString(),
-            });
+                using var connection = new SqliteConnection(本地题库连接串);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Name, Value, Note FROM Setting";
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    results.Add(new Setting
+                    {
+                        Name = reader.IsDBNull(0) ? string.Empty : reader.GetString(0),
+                        Value = reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
+                        Note = reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                    });
+                }
+            }
+            catch (SqliteException ex)
+            {
+                addlog($"本地物品规则读取失败：{ex.Message}");
+            }
 
             return results;
         }
@@ -5347,6 +5369,9 @@ namespace Liang.MHSY
         /// </summary>
         public void AddTopicIfNotExists(string Topic, string Answer)
         {
+            if (!_dbAvailable)
+                return;
+
             Topic = ExtractQuestion(Topic).Value;
 
             List<question_bank> results = QueryTopic(Topic);
@@ -5364,37 +5389,54 @@ namespace Liang.MHSY
 
         private void INSERTQuestion_bank(string Topic, string Answer)
         {
-            var checkEmailSql = new MySqlParameter[]
-              {
-                   new MySqlParameter("@Topic", Topic),
-                   new MySqlParameter("@Answer", Answer),
-              };
+            if (!_dbAvailable)
+                return;
 
-            var res = this.LiangSQLiteHelper.ExecuteNonQuery("INSERT INTO question_bank (Topic, Answer) VALUES (@Topic, @Answer )", checkEmailSql);
-            if (res > 0)
-                addlog($"已添加新Topic: {Topic}");
-            else
-                addlog($"添加失败Topic: {Topic}");
+            try
+            {
+                using var connection = new SqliteConnection(本地题库连接串);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "INSERT INTO question_bank (Topic, Answer) VALUES (@Topic, @Answer)";
+                command.Parameters.AddWithValue("@Topic", Topic);
+                command.Parameters.AddWithValue("@Answer", Answer);
+                var res = command.ExecuteNonQuery();
+                if (res > 0)
+                    addlog($"已添加新Topic: {Topic}");
+                else
+                    addlog($"添加失败Topic: {Topic}");
+            }
+            catch (SqliteException ex)
+            {
+                addlog($"本地题库写入失败：{ex.Message}");
+            }
         }
 
         private void UPDATEQuestion_bank(string Answer, List<question_bank> results)
         {
             var firstMatch = results.First();
 
-            string updateSql = "UPDATE question_bank SET Answer = @Answer WHERE Id = @Id";
-
             if (!firstMatch.Answer.Contains(Answer))
             {
-                var res = this.LiangSQLiteHelper.ExecuteNonQuery(updateSql, new MySqlParameter[]
+                try
                 {
-                       new MySqlParameter("@Answer",$"{firstMatch.Answer},{Answer}" ),
-                       new MySqlParameter("@Id",firstMatch.Id ),
-                });
+                    using var connection = new SqliteConnection(本地题库连接串);
+                    connection.Open();
+                    using var command = connection.CreateCommand();
+                    command.CommandText = "UPDATE question_bank SET Answer = @Answer WHERE Id = @Id";
+                    command.Parameters.AddWithValue("@Answer", $"{firstMatch.Answer},{Answer}");
+                    command.Parameters.AddWithValue("@Id", firstMatch.Id);
+                    var res = command.ExecuteNonQuery();
 
-                if (res > 0)
-                    addlog($"已更新Topic: {firstMatch.Answer},{Answer}");
-                else
-                    addlog($"更新失败Topic: {firstMatch.Answer},{Answer}");
+                    if (res > 0)
+                        addlog($"已更新Topic: {firstMatch.Answer},{Answer}");
+                    else
+                        addlog($"更新失败Topic: {firstMatch.Answer},{Answer}");
+                }
+                catch (SqliteException ex)
+                {
+                    addlog($"本地题库更新失败：{ex.Message}");
+                }
             }
 
         }

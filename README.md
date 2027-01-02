@@ -23,6 +23,7 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
 - **视觉识别** — YOLO 目标检测 + PaddleOCR 文字识别，CPU / GPU 双路可切，两级识别提精度
 - **后台输入** — PostMessage 注入点击 / 拖拽 / 滚轮，不抢鼠标，可与人工操作并行
 - **任务编排** — 师门、捉鬼、宝图、三界奇缘等，任务以插件式扩展
+- **本地题库** — 答题任务内置 SQLite 离线题库（`QuestionMH.db`），题目命中直接作答，答完自动回填记录，不依赖远程数据库
 - **系统设置** — 图形化设置面板，识别、任务、通知、AI、账号全覆盖，配置自动持久化
 - **活跃守护** — 全角色活跃值达标自动收工（关机可选）
 - **断线自愈** — SignalR 无限重连 + 群组自动重入，服务端重启不掉线
@@ -141,13 +142,13 @@ A single controller orchestrates many Windows workers: YOLO + PaddleOCR read the
 | `Liang.Common` / `Liang.Controller` / `Liang.IAbstraction` | 服务端公共库与任务控制抽象 |
 | `YOLO` | YOLO 推理封装（ONNX Runtime） |
 | `Liang.Model/*` | 模型层、配置、OCR 封装、登录、通知等子模块 |
-| `Lib` | 外部引用二进制目录：包含新增的 ESP32 真实硬件鼠标组件与第三方 DLL |
+| `Lib` | 外部引用二进制目录：包含新增的 ESP32 真实硬件输入组件与第三方 DLL |
 
 目录层级不要调整：项目间使用 `..\..\` 相对路径互相引用，扁平化会导致编译失败。
 
-## ESP32 真实硬件鼠标
+## ESP32 真实硬件鼠标与键盘
 
-`Lib/Liang.Esp32.Ble.dll` 为本项目新增的 ESP32 真实硬件鼠标功能组件：通过 ESP32 设备以 BLE HID 方式接入系统，由硬件直接上报鼠标输入，支持真实的点击、拖拽与滚轮操作，并内置拟人化轨迹规划（随机速度、随机偏移与过冲），让自动操作更接近真人手感。详见 [`Lib/README.md`](Lib/README.md)。
+`Lib/Liang.Esp32.Ble.dll` 为本项目新增的 ESP32 真实硬件输入功能组件：通过 ESP32 设备以 BLE HID 方式接入系统，由硬件直接上报鼠标与键盘输入。鼠标支持真实的点击、拖拽与滚轮操作，并内置拟人化轨迹规划（随机速度、随机偏移与过冲），让自动操作更接近真人手感；键盘支持输入大小写字母、数字、符号及任意组合键（如 Ctrl+C），效果与物理键盘一致。键盘能力需设备固件 0.3.5 及以上版本（刷写后需在系统蓝牙中删除设备并重新配对）。详见 [`Lib/README.md`](Lib/README.md)。
 
 ## 快速开始
 
@@ -194,7 +195,7 @@ npm install && npm run dev
 
 仓库根目录的 `Release/` 为 Windows 执行端（`sysGW`）的免编译运行包，可直接运行其中的 `sysGW.exe`，无需自行编译；模型已随包附带（`ONNX/`、`inference/`、`Models/`）。
 
-该目录是作者本地构建输出的副本，已剔除个人配置与密钥文件（`SysParam.ini` 及其备份、实例清单、本地数据库、日志、截图等）。首次运行请在程序界面中配置自己的服务端地址、账号与 API Key。
+该目录是作者本地构建输出的副本，已剔除个人配置与密钥文件（`SysParam.ini` 及其备份、实例清单、日志、截图等）；答题题库 `QuestionMH.db` 随包附带，放在 `sysGW.exe` 同目录即自动启用。首次运行请在程序界面中配置自己的服务端地址、账号与 API Key。
 
 ### 首次使用顺序
 

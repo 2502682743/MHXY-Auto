@@ -40,6 +40,7 @@ namespace Liang.MHSY
             _esp32Driver = new Esp32BleMouseDriver();
             Esp32MouseDriverProvider.Driver = _esp32Driver;
             Esp32MouseDriverProvider.Mover = new Esp32MouseMover();
+            Esp32MouseDriverProvider.Keyboard = _esp32Driver;
 
             // 1. 检测并设置屏幕分辨率为1920*1080
             ScreenHelper.DetectAndSetScreenResolution();
@@ -180,6 +181,7 @@ namespace Liang.MHSY
             _esp32Driver?.Dispose();
             Esp32MouseDriverProvider.Driver = null;
             Esp32MouseDriverProvider.Mover = null;
+            Esp32MouseDriverProvider.Keyboard = null;
             _mutex.ReleaseMutex();
             base.OnExit(e);
         }

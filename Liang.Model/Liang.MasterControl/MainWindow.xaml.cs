@@ -24,7 +24,7 @@ namespace Liang.MasterControl
     public partial class MainWindow : Window, INotifyPropertyChanged
     {
         private AdvertisingServiceHelper _advertisingService;
-        private const string _userEmail = "3902051285@qq.com";
+        private const string _userEmail = "your-account@example.com";
 
         /// <summary>
         /// 客户端状态上报超过该时间即判定离线（客户端每 60 秒上报一次，3 分钟足以容错）

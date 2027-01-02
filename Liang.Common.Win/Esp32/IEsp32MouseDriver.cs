@@ -54,4 +54,25 @@ public static class Esp32MouseDriverProvider
     public static IEsp32MouseDriver? Driver { get; set; }
 
     public static IEsp32MouseMover? Mover { get; set; }
+
+    /// <summary>ESP32 硬件键盘；固件 0.3.5 起支持，未注入时为 null。</summary>
+    public static IEsp32KeyboardDriver? Keyboard { get; set; }
+}
+
+/// <summary>
+/// ESP32 BLE HID 键盘抽象；由执行端注入实现，输入经硬件设备上报给系统。
+/// </summary>
+public interface IEsp32KeyboardDriver
+{
+    /// <summary>按下或抬起一个按键；modifier 为修饰键位掩码（bit0 左 Ctrl、bit1 左 Shift、bit2 左 Alt、bit3 左 Win，bit4~7 对应右侧），usage 为 HID 键码（0~101，0 表示只改修饰键）。</summary>
+    Task<bool> KeyAsync(byte modifier, byte usage, bool down, CancellationToken cancellationToken = default);
+
+    /// <summary>点按一次按键或组合键（按下后立即抬起），如 PressAsync(0x01, 0x06) 为 Ctrl+C。</summary>
+    Task<bool> PressAsync(byte modifier, byte usage, CancellationToken cancellationToken = default);
+
+    /// <summary>输入一段可打印 ASCII 文本（大小写字母、数字、符号、空格、回车、Tab、退格），自动处理大小写与 Shift。</summary>
+    Task<bool> TypeTextAsync(string text, CancellationToken cancellationToken = default);
+
+    /// <summary>松开全部已按下的按键。</summary>
+    Task<bool> ReleaseAllAsync(CancellationToken cancellationToken = default);
 }
